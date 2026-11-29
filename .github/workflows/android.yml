@@ -27,7 +27,19 @@ jobs:
           z=zipfile.ZipFile(path)
           bad=z.testzip()
           assert bad is None, bad
-          z.extractall('project')
+          for item in z.infolist():
+              if not item.filename.startswith('UrbanoV2/'):
+                  continue
+              relative=item.filename[len('UrbanoV2/'):]
+              if not relative:
+                  continue
+              target=os.path.join('project', relative)
+              if item.is_dir():
+                  os.makedirs(target, exist_ok=True)
+              else:
+                  os.makedirs(os.path.dirname(target), exist_ok=True)
+                  with z.open(item) as source, open(target, 'wb') as output:
+                      output.write(source.read())
           PY
       - name: Set up Java 17
         uses: actions/setup-java@v4
