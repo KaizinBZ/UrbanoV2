@@ -92,6 +92,20 @@ jobs:
               if updated != text:
                   path.write_text(updated,encoding='utf-8')
           PY
+      - name: Include native crash handler declaration
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('project/app/src/main/cpp/multiplayer/game/hooks.cpp')
+          text=p.read_text(encoding='utf-8-sig')
+          anchor='#include "../main.h"'
+          include='#include "../util/xrtutils/CrashHandler.h"'
+          if include not in text:
+              if anchor not in text:
+                  raise SystemExit('Could not find hooks.cpp include anchor')
+              text=text.replace(anchor, anchor+'\n'+include, 1)
+          p.write_text(text,encoding='utf-8')
+          PY
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
