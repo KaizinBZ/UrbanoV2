@@ -156,7 +156,7 @@ jobs:
         run: |
           APK=$(find project/app/build/outputs/apk -type f -name '*.apk' | head -n 1)
           test -n "$APK" && test -s "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2006' versionName='2.0.6-beta'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2007' versionName='2.0.7-beta'"
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Verify persistent UrbanoRP signing certificate
@@ -166,7 +166,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: UrbanoCity-signed-2.0.6
+          name: UrbanoCity-signed-2.0.7
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 30
@@ -174,5 +174,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="urbano-city-2.0.6-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "Urbano City 2.0.6 beta ${GITHUB_RUN_NUMBER}" --notes 'APK beta do UrbanoRP com launcher horizontal HTML, ações nativas e assinatura v1/v2 validada. Pacote com.urbanorp.city; assinatura permanente para instalar futuras atualizacoes por cima. Mantem o mapa proprio da source. Build ainda precisa ser testado no aparelho para confirmar cache, mapa e conexao. Nao distribuimos a chave de assinatura.'
+          TAG="urbano-city-2.0.7-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "Urbano City 2.0.7 beta ${GITHUB_RUN_NUMBER}" --notes 'APK beta do UrbanoRP com launcher horizontal HTML, ações nativas e assinatura v1/v2 validada. Pacote com.urbanorp.city; assinatura permanente para instalar futuras atualizacoes por cima. Mantem o mapa proprio da source. Build ainda precisa ser testado no aparelho para confirmar cache, mapa e conexao. Nao distribuimos a chave de assinatura.'
