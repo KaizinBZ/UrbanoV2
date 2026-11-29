@@ -156,6 +156,7 @@ jobs:
             --ks-key-alias "$URBANORP_KEY_ALIAS" \
             --ks-pass "env:URBANORP_KEYSTORE_PASSWORD" \
             --key-pass "env:URBANORP_KEYSTORE_PASSWORD" \
+            --min-sdk-version 23 \
             --v1-signing-enabled true --v2-signing-enabled true \
             --out "$RUNNER_TEMP/urbanocity-signed.apk" "$RUNNER_TEMP/urbanocity-unsigned.apk"
           mv "$RUNNER_TEMP/urbanocity-signed.apk" "$APK"
@@ -171,18 +172,26 @@ jobs:
             exit 0
           fi
           cp "$APK" signing-diagnostics/candidate.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK" > signing-diagnostics/verify.txt 2>&1
-          VERIFY_EXIT=$?
-          cat signing-diagnostics/verify.txt
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK" > signing-diagnostics/verify-platform.txt 2>&1
+          PLATFORM_EXIT=$?
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --min-sdk-version 23 "$APK" > signing-diagnostics/verify-legacy-api23.txt 2>&1
+          LEGACY_EXIT=$?
+          cat signing-diagnostics/verify-platform.txt
+          cat signing-diagnostics/verify-legacy-api23.txt
+          echo '### APK verification for supported manifest minSdk (26+)' >> "$GITHUB_STEP_SUMMARY"
           echo '```text' >> "$GITHUB_STEP_SUMMARY"
-          cat signing-diagnostics/verify.txt >> "$GITHUB_STEP_SUMMARY"
+          cat signing-diagnostics/verify-platform.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo '### Legacy-signature check using API 23 verification mode' >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          cat signing-diagnostics/verify-legacy-api23.txt >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           V1=false; V2=false; CERT=false
-          grep -Fq 'Verified using v1 scheme (JAR signing): true' signing-diagnostics/verify.txt && V1=true
-          grep -Fq 'Verified using v2 scheme (APK Signature Scheme v2): true' signing-diagnostics/verify.txt && V2=true
-          grep -Fq 'Signer #1 certificate SHA-256 digest: 8179cc41f0f66379e5951dbe3ead24b1baa46a540298cc74148d2e6c9d05d11a' signing-diagnostics/verify.txt && CERT=true
-          echo "verify_exit=$VERIFY_EXIT v1=$V1 v2=$V2 certificate=$CERT" | tee -a signing-diagnostics/verify.txt
-          if [ "$VERIFY_EXIT" -eq 0 ] && [ "$V1" = true ] && [ "$V2" = true ] && [ "$CERT" = true ]; then
+          grep -Fq 'Verified using v1 scheme (JAR signing): true' signing-diagnostics/verify-legacy-api23.txt && V1=true
+          grep -Fq 'Verified using v2 scheme (APK Signature Scheme v2): true' signing-diagnostics/verify-platform.txt && V2=true
+          grep -Fq 'Signer #1 certificate SHA-256 digest: 8179cc41f0f66379e5951dbe3ead24b1baa46a540298cc74148d2e6c9d05d11a' signing-diagnostics/verify-platform.txt && CERT=true
+          echo "platform_exit=$PLATFORM_EXIT legacy_api23_exit=$LEGACY_EXIT v1_api23=$V1 v2_minSdk26=$V2 certificate=$CERT" | tee signing-diagnostics/summary.txt
+          if [ "$PLATFORM_EXIT" -eq 0 ] && [ "$LEGACY_EXIT" -eq 0 ] && [ "$V1" = true ] && [ "$V2" = true ] && [ "$CERT" = true ]; then
             echo 'valid=true' >> "$GITHUB_OUTPUT"
           else
             echo 'valid=false' >> "$GITHUB_OUTPUT"
@@ -205,7 +214,7 @@ jobs:
         run: |
           APK=$(find project/app/build/outputs/apk -type f -name '*.apk' | head -n 1)
           test -n "$APK" && test -s "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2009' versionName='2.0.9-beta'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2010' versionName='2.0.10-beta'"
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Verify persistent UrbanoRP signing certificate
@@ -215,7 +224,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: UrbanoCity-signed-2.0.9
+          name: UrbanoCity-signed-2.0.10
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 30
@@ -223,5 +232,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="urbano-city-2.0.9-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "Urbano City 2.0.9 beta ${GITHUB_RUN_NUMBER}" --notes 'APK beta do UrbanoRP com launcher horizontal HTML, ações nativas e assinatura final v1/v2 após captura de diagnóstico. Pacote com.urbanorp.city; assinatura permanente para instalar futuras atualizacoes por cima. Mantem o mapa proprio da source. Build ainda precisa ser testado no aparelho para confirmar cache, mapa e conexao. Nao distribuimos a chave de assinatura.'
+          TAG="urbano-city-2.0.10-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "Urbano City 2.0.10 beta ${GITHUB_RUN_NUMBER}" --notes 'APK beta do UrbanoRP com launcher horizontal HTML, ações nativas e assinatura final v1/v2, com verificação separada por faixa de API. Pacote com.urbanorp.city; assinatura permanente para instalar futuras atualizacoes por cima. Mantem o mapa proprio da source. Build ainda precisa ser testado no aparelho para confirmar cache, mapa e conexao. Nao distribuimos a chave de assinatura.'
