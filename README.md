@@ -1,13 +1,16 @@
 # Urbano City (UrbanoRP)
 
-APK beta Android do servidor UrbanoRP. Esta versão usa o pacote `com.urbanorp.city` e mantém o mapa próprio da source.
+Beta do cliente Android do UrbanoRP, com a identidade visual enviada pelo Iago e o mapa próprio que acompanha a source.
 
 ## Download
 
-Acesse [Releases](https://github.com/KaizinBZ/UrbanoV2/releases) e baixe `UrbanoCity-debug.apk` da versão mais recente.
+Baixe a versão mais recente em [Releases](https://github.com/KaizinBZ/UrbanoV2/releases). Procure por `UrbanoCity-debug.apk`.
 
-## Observações
+## Sobre esta beta
 
-- Beta de teste: instalação, cache, mapa e conexão precisam ser verificados em aparelho.
-- O app usa uma chave permanente de assinatura para permitir futuras atualizações por cima. O arquivo da chave não é distribuído neste repositório nem nas Releases.
-- O APK é compilado com os ajustes de identidade visual em `branding/` pelo workflow do GitHub Actions.
+- Nome instalado: Urbano City.
+- Pacote: `com.urbanorp.city`.
+- O status e a contagem de jogadores são consultados no servidor SA-MP `179.198.105.167:7101`; se não houver resposta, o app mostra que o número não pôde ser obtido em vez de inventar uma contagem.
+- O instalador verifica arquivos essenciais, registra o marcador de cache somente após a cópia e reabre a verificação para confirmar que ficou salvo. As Configurações incluem um relatório compartilhável de crash/cache.
+- O APK é assinado com uma chave permanente privada, guardada somente como segredo do workflow e em backup privado. Não publique nem compartilhe a chave.
+- Ainda precisa de teste em aparelho para confirmar o download, o carregamento do mapa e a conexão real ao servidor.

@@ -44,6 +44,8 @@ jobs:
           PY
       - name: Apply Urbano City identity, logo and permanent signing config
         run: python3 branding/prepare_urbanorp.py project
+      - name: Add Brazilian Portuguese UI, live status and crash diagnostics
+        run: python3 branding/apply_features.py project
       - name: Resolve merged backup attribute
         run: |
           python3 - <<'PY'
@@ -144,17 +146,17 @@ jobs:
         run: |
           APK=$(find project/app/build/outputs/apk -type f -name '*.apk' | head -n 1)
           test -n "$APK" && test -s "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2002' versionName='2.0.2-beta'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2003' versionName='2.0.3-beta'"
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Verify persistent UrbanoRP signing certificate
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "${{ steps.apk.outputs.path }}" | tee "$RUNNER_TEMP/signature.txt"
-          grep -F 'Signer #1 certificate SHA-256 digest: 81:79:CC:41:F0:F6:63:79:E5:95:1D:BE:3E:AD:24:B1:BA:A4:6A:54:02:98:CC:74:14:8D:2E:6C:9D:05:D1:1A' "$RUNNER_TEMP/signature.txt"
+          grep -F 'Signer #1 certificate SHA-256 digest: 8179cc41f0f66379e5951dbe3ead24b1baa46a540298cc74148d2e6c9d05d11a' "$RUNNER_TEMP/signature.txt"
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: UrbanoCity-signed-2.0.2
+          name: UrbanoCity-signed-2.0.3
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 30
@@ -162,5 +164,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="urbano-city-2.0.2-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "Urbano City 2.0.2 beta ${GITHUB_RUN_NUMBER}" --notes 'APK beta do UrbanoRP. Pacote com.urbanorp.city; assinatura permanente para instalar futuras atualizacoes por cima. Mantem o mapa proprio da source. Build ainda precisa ser testado no aparelho para confirmar cache, mapa e conexao. Nao distribuimos a chave de assinatura.'
+          TAG="urbano-city-2.0.3-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "Urbano City 2.0.3 beta ${GITHUB_RUN_NUMBER}" --notes 'APK beta do UrbanoRP. Pacote com.urbanorp.city; assinatura permanente para instalar futuras atualizacoes por cima. Mantem o mapa proprio da source. Build ainda precisa ser testado no aparelho para confirmar cache, mapa e conexao. Nao distribuimos a chave de assinatura.'
