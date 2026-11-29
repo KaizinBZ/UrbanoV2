@@ -1,10 +1,11 @@
-name: Build UrbanoV2 APK
+name: Build Urbano City APK
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - 'source/BUILD_READY'
+      - 'branding/**'
       - '.github/workflows/android.yml'
 permissions:
   contents: write
@@ -41,6 +42,8 @@ jobs:
                   with z.open(item) as source, open(target, 'wb') as output:
                       output.write(source.read())
           PY
+      - name: Apply Urbano City identity, logo and permanent signing config
+        run: python3 branding/prepare_urbanorp.py project
       - name: Resolve merged backup attribute
         run: |
           python3 - <<'PY'
@@ -117,30 +120,47 @@ jobs:
         uses: android-actions/setup-android@v4
       - name: Install Android SDK, NDK and CMake
         run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.0.13004108' 'cmake;3.22.1'
-      - name: Build UrbanoV2 debug APK
+      - name: Decode and verify permanent UrbanoRP signing key
+        env:
+          URBANORP_KEYSTORE_BASE64: ${{ secrets.URBANORP_KEYSTORE_BASE64 }}
+          URBANORP_KEYSTORE_PASSWORD: ${{ secrets.URBANORP_KEYSTORE_PASSWORD }}
+          URBANORP_KEY_ALIAS: ${{ secrets.URBANORP_KEY_ALIAS }}
+        run: |
+          test -n "$URBANORP_KEYSTORE_BASE64"
+          test -n "$URBANORP_KEYSTORE_PASSWORD"
+          test -n "$URBANORP_KEY_ALIAS"
+          printf '%s' "$URBANORP_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/urbanorp-release.p12"
+          chmod 600 "$RUNNER_TEMP/urbanorp-release.p12"
+          keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/urbanorp-release.p12" -storepass:env URBANORP_KEYSTORE_PASSWORD -alias "$URBANORP_KEY_ALIAS" >/dev/null
+      - name: Build Urbano City test APK with permanent signature
         working-directory: project
+        env:
+          URBANORP_KEYSTORE_PATH: ${{ runner.temp }}/urbanorp-release.p12
+          URBANORP_KEYSTORE_PASSWORD: ${{ secrets.URBANORP_KEYSTORE_PASSWORD }}
+          URBANORP_KEY_ALIAS: ${{ secrets.URBANORP_KEY_ALIAS }}
         run: chmod +x gradlew && ./gradlew --no-daemon --stacktrace :app:assembleVer_russia_debugDebug
       - name: Find and verify APK package/version
         id: apk
         run: |
           APK=$(find project/app/build/outputs/apk -type f -name '*.apk' | head -n 1)
           test -n "$APK" && test -s "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.brilliant.game' versionCode='2001' versionName='2.0.1-beta'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2002' versionName='2.0.2-beta'"
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Verify debug signing
+      - name: Verify persistent UrbanoRP signing certificate
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "${{ steps.apk.outputs.path }}" | tee "$RUNNER_TEMP/signature.txt"
+          grep -F 'Signer #1 certificate SHA-256 digest: 81:79:CC:41:F0:F6:63:79:E5:95:1D:BE:3E:AD:24:B1:BA:A4:6A:54:02:98:CC:74:14:8D:2E:6C:9D:05:D1:1A' "$RUNNER_TEMP/signature.txt"
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: UrbanoV2-debug-2.0.1
+          name: UrbanoCity-signed-2.0.2
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 30
-      - name: Create private test release
+      - name: Publish public Urbano City beta release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="urbanov2-2.0.1-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "UrbanoV2 2.0.1 teste ${GITHUB_RUN_NUMBER}" --notes 'APK de teste privado. Mantém o mapa/cache da source. Assinado com chave debug efêmera; pode exigir desinstalar uma instalação existente do pacote com.brilliant.game. Build não confirma mapa ou conexão em aparelho.'
+          TAG="urbano-city-2.0.2-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "Urbano City 2.0.2 beta ${GITHUB_RUN_NUMBER}" --notes 'APK beta do UrbanoRP. Pacote com.urbanorp.city; assinatura permanente para instalar futuras atualizacoes por cima. Mantem o mapa proprio da source. Build ainda precisa ser testado no aparelho para confirmar cache, mapa e conexao. Nao distribuimos a chave de assinatura.'

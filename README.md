@@ -1,5 +1,13 @@
-# UrbanoV2 — repositório privado
+# Urbano City (UrbanoRP)
 
-O projeto Android UrbanoV2, separado do Urbano Test. A build preserva o cache/mapa original que acompanha a source; não substitui pelo mapa CL1. O cache é baixado separadamente, nunca incorporado ao APK.
+APK beta Android do servidor UrbanoRP. Esta versão usa o pacote `com.urbanorp.city` e mantém o mapa próprio da source.
 
-O workflow privado recompõe o ZIP sanitizado de `source/parts/` e gera um APK debug de teste. A assinatura debug é efêmera. Build bem-sucedido não comprova carregamento do mapa, download em aparelho ou conexão real.
+## Download
+
+Acesse [Releases](https://github.com/KaizinBZ/UrbanoV2/releases) e baixe `UrbanoCity-debug.apk` da versão mais recente.
+
+## Observações
+
+- Beta de teste: instalação, cache, mapa e conexão precisam ser verificados em aparelho.
+- O app usa uma chave permanente de assinatura para permitir futuras atualizações por cima. O arquivo da chave não é distribuído neste repositório nem nas Releases.
+- O APK é compilado com os ajustes de identidade visual em `branding/` pelo workflow do GitHub Actions.
