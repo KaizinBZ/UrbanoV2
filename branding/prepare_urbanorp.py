@@ -17,12 +17,14 @@ new = "com.urbanorp.city"
 gradle = app / "build.gradle"
 g = gradle.read_text(encoding="utf-8")
 g = g.replace('applicationId "com.brilliant.game"', f'applicationId "{new}"')
-g = g.replace('versionCode 2001', 'versionCode 2004')
-g = g.replace('versionCode 2002', 'versionCode 2004')
-g = g.replace('versionCode 2003', 'versionCode 2004')
-g = g.replace('versionName "2.0.1"', 'versionName "2.0.4"')
-g = g.replace('versionName "2.0.2"', 'versionName "2.0.4"')
-g = g.replace('versionName "2.0.3"', 'versionName "2.0.4"')
+g = g.replace('versionCode 2001', 'versionCode 2005')
+g = g.replace('versionCode 2002', 'versionCode 2005')
+g = g.replace('versionCode 2003', 'versionCode 2005')
+g = g.replace('versionCode 2004', 'versionCode 2005')
+g = g.replace('versionName "2.0.1"', 'versionName "2.0.5"')
+g = g.replace('versionName "2.0.2"', 'versionName "2.0.5"')
+g = g.replace('versionName "2.0.3"', 'versionName "2.0.5"')
+g = g.replace('versionName "2.0.4"', 'versionName "2.0.5"')
 g = g.replace('UrbanoV2-${buildType}.apk', 'UrbanoCity-${buildType}.apk')
 if f'applicationId "{new}"' not in g:
     raise SystemExit("Failed to set UrbanoRP applicationId")
@@ -115,4 +117,4 @@ for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text('''<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@android:color/black" />\n    <foreground android:drawable="@mipmap/ic_launcher_foreground" />\n</adaptive-icon>\n''', encoding="utf-8")
 
-print(f"Prepared Urbano City / {new} / version 2.0.4-beta using provided logo")
+print(f"Prepared Urbano City / {new} / version 2.0.5-beta using provided logo")

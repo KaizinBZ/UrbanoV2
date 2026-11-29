@@ -143,12 +143,28 @@ jobs:
           URBANORP_KEYSTORE_PASSWORD: ${{ secrets.URBANORP_KEYSTORE_PASSWORD }}
           URBANORP_KEY_ALIAS: ${{ secrets.URBANORP_KEY_ALIAS }}
         run: chmod +x gradlew && ./gradlew --no-daemon --stacktrace :app:assembleVer_russia_debugDebug
+      - name: Re-sign APK with v1 and v2 schemes for installer compatibility
+        env:
+          URBANORP_KEYSTORE_PASSWORD: ${{ secrets.URBANORP_KEYSTORE_PASSWORD }}
+          URBANORP_KEY_ALIAS: ${{ secrets.URBANORP_KEY_ALIAS }}
+        run: |
+          APK=$(find project/app/build/outputs/apk -type f -name '*.apk' | head -n 1)
+          test -n "$APK" && test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
+            --ks "$RUNNER_TEMP/urbanorp-release.p12" \
+            --ks-key-alias "$URBANORP_KEY_ALIAS" \
+            --ks-pass "env:URBANORP_KEYSTORE_PASSWORD" \
+            --key-pass "env:URBANORP_KEYSTORE_PASSWORD" \
+            --v1-signing-enabled true --v2-signing-enabled true "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK" | tee "$RUNNER_TEMP/schemes.txt"
+          grep -F 'Verified using v1 scheme (JAR signing): true' "$RUNNER_TEMP/schemes.txt"
+          grep -F 'Verified using v2 scheme (APK Signature Scheme v2): true' "$RUNNER_TEMP/schemes.txt"
       - name: Find and verify APK package/version
         id: apk
         run: |
           APK=$(find project/app/build/outputs/apk -type f -name '*.apk' | head -n 1)
           test -n "$APK" && test -s "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2004' versionName='2.0.4-beta'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2005' versionName='2.0.5-beta'"
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Verify persistent UrbanoRP signing certificate
@@ -158,7 +174,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: UrbanoCity-signed-2.0.4
+          name: UrbanoCity-signed-2.0.5
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 30
@@ -166,5 +182,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="urbano-city-2.0.4-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "Urbano City 2.0.4 beta ${GITHUB_RUN_NUMBER}" --notes 'APK beta do UrbanoRP com launcher horizontal HTML e ações nativas. Pacote com.urbanorp.city; assinatura permanente para instalar futuras atualizacoes por cima. Mantem o mapa proprio da source. Build ainda precisa ser testado no aparelho para confirmar cache, mapa e conexao. Nao distribuimos a chave de assinatura.'
+          TAG="urbano-city-2.0.5-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "Urbano City 2.0.5 beta ${GITHUB_RUN_NUMBER}" --notes 'APK beta do UrbanoRP com launcher horizontal HTML, ações nativas e assinatura v1/v2 para compatibilidade de instalação. Pacote com.urbanorp.city; assinatura permanente para instalar futuras atualizacoes por cima. Mantem o mapa proprio da source. Build ainda precisa ser testado no aparelho para confirmar cache, mapa e conexao. Nao distribuimos a chave de assinatura.'
