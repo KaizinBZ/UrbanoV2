@@ -13,5 +13,5 @@ Baixe a versão mais recente em [Releases](https://github.com/KaizinBZ/UrbanoV2/
 - O status e a contagem de jogadores são consultados no servidor SA-MP `179.198.105.167:7101`; se não houver resposta, o app mostra que o número não pôde ser obtido em vez de inventar uma contagem.
 - O launcher inicial usa a interface HTML enviada pelo Iago, em orientação horizontal; nick, Jogar, relatório de logs e links abrem as funções nativas apropriadas.
 - O instalador verifica arquivos essenciais, registra o marcador de cache somente após a cópia e reabre a verificação para confirmar que ficou salvo. As Configurações incluem um relatório compartilhável de crash/cache.
-- A versão 2.0.8-beta preserva a chave permanente e é finalizada pelo apksigner com esquemas v1 e v2; a CI confere os dois esquemas e a impressão do certificado. O número da versão é elevado para permitir atualização por cima. A chave fica somente nos secrets do workflow e em backup privado.
+- A versão 2.0.9-beta preserva a chave permanente e é finalizada pelo apksigner com esquemas v1 e v2; a CI confere os dois esquemas e a impressão do certificado. O número da versão é elevado para permitir atualização por cima. A chave fica somente nos secrets do workflow e em backup privado.
 - Ainda precisa de teste em aparelho para confirmar o download, o carregamento do mapa e a conexão real ao servidor.
