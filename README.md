@@ -11,6 +11,7 @@ Baixe a versão mais recente em [Releases](https://github.com/KaizinBZ/UrbanoV2/
 - Nome instalado: Urbano City.
 - Pacote: `com.urbanorp.city`.
 - O status e a contagem de jogadores são consultados no servidor SA-MP `179.198.105.167:7101`; se não houver resposta, o app mostra que o número não pôde ser obtido em vez de inventar uma contagem.
+- O launcher inicial usa a interface HTML enviada pelo Iago, em orientação horizontal; nick, Jogar, relatório de logs e links abrem as funções nativas apropriadas.
 - O instalador verifica arquivos essenciais, registra o marcador de cache somente após a cópia e reabre a verificação para confirmar que ficou salvo. As Configurações incluem um relatório compartilhável de crash/cache.
 - O APK é assinado com uma chave permanente privada, guardada somente como segredo do workflow e em backup privado. Não publique nem compartilhe a chave.
 - Ainda precisa de teste em aparelho para confirmar o download, o carregamento do mapa e a conexão real ao servidor.
