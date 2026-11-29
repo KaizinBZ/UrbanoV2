@@ -1,0 +1,66 @@
+name: Build UrbanoV2 APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'source/BUILD_READY'
+      - '.github/workflows/android.yml'
+permissions:
+  contents: write
+concurrency:
+  group: urbanov2-apk
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout private UrbanoV2 project
+        uses: actions/checkout@v4
+      - name: Reassemble sanitized source archive
+        run: cat source/parts/part-*.bin > "$RUNNER_TEMP/urbanov2-source.zip"
+      - name: Extract and verify source archive
+        run: |
+          python3 - <<'PY'
+          import zipfile, os
+          path=os.environ['RUNNER_TEMP']+'/urbanov2-source.zip'
+          z=zipfile.ZipFile(path)
+          bad=z.testzip()
+          assert bad is None, bad
+          z.extractall('project')
+          PY
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+      - name: Install Android SDK, NDK and CMake
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.0.13004108' 'cmake;3.22.1'
+      - name: Build UrbanoV2 debug APK
+        working-directory: project
+        run: chmod +x gradlew && ./gradlew --no-daemon --stacktrace :app:assembleVer_russia_debugDebug
+      - name: Find and verify APK package/version
+        id: apk
+        run: |
+          APK=$(find project/app/build/outputs/apk -type f -name '*.apk' | head -n 1)
+          test -n "$APK" && test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.brilliant.game' versionCode='2001' versionName='2.0.1-beta'"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Verify debug signing
+        run: "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "${{ steps.apk.outputs.path }}" | tee "$RUNNER_TEMP/signature.txt"
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UrbanoV2-debug-2.0.1
+          path: ${{ steps.apk.outputs.path }}
+          if-no-files-found: error
+          retention-days: 30
+      - name: Create private test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="urbanov2-2.0.1-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "UrbanoV2 2.0.1 teste ${GITHUB_RUN_NUMBER}" --notes 'APK de teste privado. Mantém o mapa/cache da source. Assinado com chave debug efêmera; pode exigir desinstalar uma instalação existente do pacote com.brilliant.game. Build não confirma mapa ou conexão em aparelho.'
