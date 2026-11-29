@@ -69,6 +69,29 @@ jobs:
               raise SystemExit('Expected game core include directory not found')
           p.write_text(text)
           PY
+      - name: Fix Linux case-sensitive native includes
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path('project/app/src/main/cpp/multiplayer')
+          replacements={
+              'game/entity/CPhysical.h':'game/Entity/CPhysical.h',
+              'game/animation/AnimBlendFrameData.h':'game/Animation/AnimBlendFrameData.h',
+              'game/core/Vector2D.h':'game/Core/Vector2D.h',
+          }
+          for path in root.rglob('*'):
+              if path.suffix.lower() not in {'.h','.hpp','.c','.cc','.cpp','.cxx'}:
+                  continue
+              try:
+                  text=path.read_text(encoding='utf-8-sig')
+              except UnicodeDecodeError:
+                  continue
+              updated=text
+              for old,new in replacements.items():
+                  updated=updated.replace(old,new)
+              if updated != text:
+                  path.write_text(updated,encoding='utf-8')
+          PY
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
