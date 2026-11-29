@@ -50,7 +50,8 @@ jobs:
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Verify debug signing
-        run: "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "${{ steps.apk.outputs.path }}" | tee "$RUNNER_TEMP/signature.txt"
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "${{ steps.apk.outputs.path }}" | tee "$RUNNER_TEMP/signature.txt"
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
