@@ -276,6 +276,18 @@ for relative in ("src/main/res/layout/hud.xml", "src/main/res/layout-land/hud.xm
 # Bind every displayed touch control to a known native SA-MP/GTASA pad action.
 hud_java = java_root / "ui/hud/Hud.java"
 hj = hud_java.read_text(encoding="utf-8-sig")
+# Harsh layout replaces the old Y/N placeholders with explicit SunRise buttons.
+for old in (
+    "    private ImageButton btnN;\n",
+    "    private ImageButton btnY;\n",
+    "        setupButtonWithAnimation(btnN, BUTTON_N);\n",
+    "        setupButtonWithAnimation(btnY, BUTTON_Y);\n",
+    "        btnN = viewGroup.findViewById(R.id.btn_n);\n",
+    "        btnY = viewGroup.findViewById(R.id.btn_y);\n",
+    "        if (btnN != null) btnN.setVisibility(visibility);\n",
+    "        if (btnY != null) btnY.setVisibility(visibility);\n",
+):
+    hj = hj.replace(old, "")
 hj = hj.replace("    private ImageButton btnToggle;", "    private ImageButton btnToggle;\n    private ImageButton btnTab;\n    private ImageButton btnF;\n    private ImageButton btnRun;\n    private ImageButton btnAim;", 1)
 hj = hj.replace("    private static final int BUTTON_Y = 8;", "    private static final int BUTTON_Y = 8;\n    private static final int BUTTON_TAB = 9;\n    private static final int BUTTON_F = 10;\n    private static final int BUTTON_RUN = 11;\n    private static final int BUTTON_AIM = 12;", 1)
 hj = hj.replace("        setupButtonWithAnimation(hudButtonMenu, BUTTON_MENU);", "        hudButtonMenu = viewGroup.findViewById(R.id.btn_menu);\n        setupButtonWithAnimation(hudButtonMenu, BUTTON_MENU);", 1)
@@ -286,7 +298,7 @@ for old, new in (
     ("        setupButtonWithAnimation(btnY, BUTTON_Y);", "        setupPadButton(btnY, BUTTON_Y);"),
 ):
     hj = hj.replace(old, new, 1)
-hj = hj.replace("        btnY = viewGroup.findViewById(R.id.btn_y);", "        btnY = viewGroup.findViewById(R.id.btn_y);\n        btnTab = viewGroup.findViewById(R.id.btn_tab);\n        btnF = viewGroup.findViewById(R.id.btn_f);\n        btnRun = viewGroup.findViewById(R.id.btn_run);\n        btnAim = viewGroup.findViewById(R.id.btn_aim);", 1)
+hj = hj.replace("        btnH = viewGroup.findViewById(R.id.btn_h);", "        btnH = viewGroup.findViewById(R.id.btn_h);\n        btnTab = viewGroup.findViewById(R.id.btn_tab);\n        btnF = viewGroup.findViewById(R.id.btn_f);\n        btnRun = viewGroup.findViewById(R.id.btn_run);\n        btnAim = viewGroup.findViewById(R.id.btn_aim);", 1)
 anchor_init = "        hudSeatButton = viewGroup.findViewById(R.id.hud_seat_button);"
 if anchor_init not in hj: raise SystemExit("Hud initViews insertion point missing")
 hj = hj.replace(anchor_init, anchor_init + "\n        setupPadButton(btnTab, BUTTON_TAB);\n        setupPadButton(btnF, BUTTON_F);\n        setupPadButton(btnRun, BUTTON_RUN);\n        setupPadButton(btnAim, BUTTON_AIM);", 1)
@@ -314,9 +326,7 @@ setup_method = r'''    private void setupPadButton(ImageButton button, int butto
 if setup_anchor not in hj: raise SystemExit("Hud animation insertion point missing")
 hj = hj.replace(setup_anchor, setup_method + setup_anchor, 1)
 old_toggle = '''        if (btnAlt != null) btnAlt.setVisibility(visibility);
-        if (btnH != null) btnH.setVisibility(visibility);
-        if (btnN != null) btnN.setVisibility(visibility);
-        if (btnY != null) btnY.setVisibility(visibility);'''
+        if (btnH != null) btnH.setVisibility(visibility);'''
 new_toggle = '''        if (btnAlt != null) btnAlt.setVisibility(visibility);
         if (btnTab != null) btnTab.setVisibility(visibility);
         if (btnF != null) btnF.setVisibility(visibility);
