@@ -475,10 +475,9 @@ hj = hj.replace('''            if (eatText != null) {
                 eatText.setText("100%");
             }
 ''', '')
-hj = hj.replace('''            if (hudEatPb != null) hudEatPb.setProgress(100);
-            if (hudEatText != null) hudEatText.setText("100");''', '''            if (hudEatPb != null) hudEatPb.setProgress(0);
-            if (hudEatText != null) hudEatText.setText("?");''')
-if "setProgress(100)" in hj and "hudEatPb" in hj:
+hj = re.sub(r'hudEatPb\.setProgress\(\s*100\s*\)', 'hudEatPb.setProgress(0)', hj)
+hj = re.sub(r'hudEatText\.setText\(\s*"100"\s*\)', 'hudEatText.setText("?")', hj)
+if re.search(r'hudEatPb\.setProgress\(\s*100\s*\)', hj):
     raise SystemExit("A hard-coded hunger percentage remains in Hud.java")
 write(hud_java, hj)
 
