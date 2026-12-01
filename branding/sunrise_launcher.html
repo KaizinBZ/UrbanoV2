@@ -114,8 +114,6 @@ body{overflow:hidden}
  .actions{bottom:3%;gap:8px}.action{height:54px}
  .play-wrap{bottom:3%}.play{height:62px}
 }
-.sunrise-status{position:absolute;z-index:2;left:2.2%;bottom:1.2%;color:#ffe2b2;font:700 10px Arial,sans-serif;letter-spacing:.8px;text-shadow:0 2px 8px #000}
-@media(max-width:700px){.sunrise-status{left:16px;bottom:2px;font-size:9px}}
 
 @media (orientation:landscape) and (max-height:520px){
  .screen{min-height:0;height:100dvh}
@@ -130,7 +128,6 @@ body{overflow:hidden}
  .play-wrap{left:auto;right:12px;bottom:12px;width:min(210px,30vw)}
  .play{width:100%;height:48px;border-radius:11px;font-size:15px;gap:9px}
  .play svg{width:20px;height:20px}
- .sunrise-status{left:12px;bottom:3px;font-size:8px;max-width:35vw}
 }
 </style>
 </head>
@@ -165,7 +162,6 @@ body{overflow:hidden}
   <span>JOGAR</span>
  </button>
 </div>
-<div id="sunriseStatus" class="sunrise-status">STATUS SA-MP: CONSULTANDO</div>
 </main>
 <div class="toast" id="toast" role="status"></div>
 
@@ -175,7 +171,6 @@ body{overflow:hidden}
  function notify(message){toast.textContent=message;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2600)}
  function nativeCall(name){try{if(window.UrbanoNative&&typeof window.UrbanoNative[name]==='function'){window.UrbanoNative[name]();return true}}catch(e){} notify('Ação indisponível agora.');return false}
  window.setPlayerName=function(value){const el=document.querySelector('.profile-name');if(el)el.textContent=(value||'').trim()||'Toque para configurar o nick'};
- window.setServerStatus=function(value){const el=document.getElementById('sunriseStatus');if(el)el.textContent=value||'STATUS SA-MP INDISPONÍVEL'};
  const profile=document.querySelector('.profile');profile.setAttribute('role','button');profile.setAttribute('tabindex','0');profile.setAttribute('aria-label','Editar nick');profile.style.cursor='pointer';profile.addEventListener('click',()=>nativeCall('openSettings'));profile.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();nativeCall('openSettings')}});
  document.querySelectorAll('.social').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();nativeCall('openDiscord')}));
  document.getElementById('recharge').addEventListener('click',()=>nativeCall('openDiscord'));

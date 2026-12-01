@@ -50,6 +50,8 @@ jobs:
         run: python3 branding/apply_html_launcher.py project
       - name: Apply SunRise home, settings, logo and HUD identity
         run: python3 branding/apply_sunrise.py project
+      - name: Apply approved SunRise 2.0.14 HUD, chat and loading updates
+        run: python3 branding/apply_sunrise_next.py project
       - name: Resolve merged backup attribute
         run: |
           python3 - <<'PY'
@@ -216,7 +218,7 @@ jobs:
         run: |
           APK=$(find project/app/build/outputs/apk -type f -name '*.apk' | head -n 1)
           test -n "$APK" && test -s "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2013' versionName='2.0.13-beta'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2014' versionName='2.0.14-beta'"
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Verify persistent UrbanoRP signing certificate
@@ -226,7 +228,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SunRise-signed-2.0.13
+          name: SunRise-signed-2.0.14
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 30
@@ -234,5 +236,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="sunrise-2.0.13-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "SunRise 2.0.13 beta ${GITHUB_RUN_NUMBER}" --notes 'SunRise 2.0.13 beta: telas HTML SunRise responsivas, HUD com controles ALT/TAB/F/H, Menu, veículo, corrida e mira ligados às teclas nativas; widgets do topo removidos, barra inferior preservada e valor numérico da fome oculto. Mensagens de conexão e recusa traduzidas para português. Mantém pacote com.urbanorp.city, assinatura permanente e mapa original. Build e assinatura serão verificados no CI; cache, mapa, conexão, ações de toque e FPS ainda precisam de teste no aparelho. A chave de assinatura não é distribuída.'
+          TAG="sunrise-2.0.14-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "SunRise 2.0.14 beta ${GITHUB_RUN_NUMBER}" --notes 'SunRise 2.0.14 beta: remove o texto de status SA-MP do launcher; remove o atalho auxiliar duplicado de Correr e o ícone duplicado de mira, mantendo os controles nativos do jogo; reposiciona os botões auxiliares abaixo do mapa; ajusta discretamente a barra de fome e oculta somente os dois blocos de data/hora; adiciona botão HTML que recolhe/expande o chat nativo via JNI; usa a imagem aprovada do SUV como fundo real de carregamento ao tocar em Jogar e na inicialização do jogo. Pacote, assinatura permanente e cache/mapa separado permanecem. Limitação conhecida: controles nativos de GTA SA não foram reestilizados; os arquivos Harsh inspecionados não contêm texturas nativas compatíveis. Build e assinatura verificados no CI; não há validação em aparelho/runtime.'
