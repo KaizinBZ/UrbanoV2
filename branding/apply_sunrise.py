@@ -198,7 +198,10 @@ home.write_text(h, encoding="utf-8")
 replacements = {
     app / "src/main/res/layout/tab.xml": [("android:text=\"Brilliant\"", "android:text=\"SunRise RP\"")],
     app / "src/main/cpp/multiplayer/net/netgame.cpp": [("strcpy(m_szHostName, \"Brilliant\")", "strcpy(m_szHostName, \"SunRise RP\")")],
-    app / "src/main/cpp/multiplayer/gui/gui.cpp": [("cryptor::create(\"Brilliant mobile x32\")", "cryptor::create(\"SunRise\")")],
+    app / "src/main/cpp/multiplayer/gui/gui.cpp": [
+        ("cryptor::create(\"Brilliant mobile x32\")", "cryptor::create(\"SunRise\")"),
+        ("cryptor::create(\"PRIVATE (arm64-v8a)\")", "cryptor::create(\"SunRise\")"),
+    ],
 }
 for path, pairs in replacements.items():
     content = path.read_text(encoding="utf-8-sig")
