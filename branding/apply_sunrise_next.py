@@ -132,8 +132,8 @@ for relative in ("src/main/res/layout/hud.xml", "src/main/res/layout-land/hud.xm
     hunger_row = nodes.get("@+id/constraintLayout5")
     if hunger_row is None:
         raise SystemExit(f"Could not find the hunger row in {relative}")
-    hunger_row.set(attr(ANDROID, "layout_marginTop"), "1sdp")
-    hunger_row.set(attr(ANDROID, "layout_marginEnd"), "2sdp")
+    hunger_row.set(attr(ANDROID, "layout_marginTop"), "1dp")
+    hunger_row.set(attr(ANDROID, "layout_marginEnd"), "2dp")
     for view_id in ("brp_hud_date", "brp_hud_time"):
         tile = nodes.get("@+id/" + view_id)
         if tile is None:
