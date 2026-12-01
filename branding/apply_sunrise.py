@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Install the user-supplied SunRise launcher/settings and branding into the build source."""
+"""Install SunRise screens, responsive layout, game HUD and native touch controls."""
 from pathlib import Path
 import re
 import shutil
 import sys
+import xml.etree.ElementTree as ET
 
 root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("project")
 app = root / "app"
@@ -194,6 +195,211 @@ h = home.read_text(encoding="utf-8-sig")
 h = h.replace("        String nickname = readSavedNickname();\n        if (nickname == null) nickname = \"\";", "        mWini = null;\n        String nickname = readSavedNickname();\n        if (nickname == null) nickname = \"\";", 1)
 home.write_text(h, encoding="utf-8")
 
+# Install compact, locally optimized Harsh-inspired HUD controls.
+hud_assets = Path("branding/hud-assets")
+drawable = app / "src/main/res/drawable-nodpi"
+drawable.mkdir(parents=True, exist_ok=True)
+for source_name, target_name in {
+    "menu.webp": "sunrise_hud_menu.webp",
+    "alt.webp": "sunrise_hud_alt.webp",
+    "tab.webp": "sunrise_hud_tab.webp",
+    "vehicle.webp": "sunrise_hud_vehicle.webp",
+    "h.webp": "sunrise_hud_h.webp",
+    "run.webp": "sunrise_hud_run.webp",
+    "aim.webp": "sunrise_hud_aim.webp",
+}.items():
+    source = hud_assets / source_name
+    if not source.is_file():
+        raise SystemExit(f"Missing HUD artwork: {source}")
+    shutil.copyfile(source, drawable / target_name)
+
+ANDROID = "http://schemas.android.com/apk/res/android"
+APP = "http://schemas.android.com/apk/res-auto"
+ET.register_namespace("android", ANDROID)
+ET.register_namespace("app", APP)
+ET.register_namespace("tools", "http://schemas.android.com/tools")
+
+def android_attr(name): return "{" + ANDROID + "}" + name
+def app_attr(name): return "{" + APP + "}" + name
+
+# Remove only the upper-right logo/player-count widgets; keep the actual lower
+# health/armor/food/money status panel at its existing visual position.
+for relative in ("src/main/res/layout/hud.xml", "src/main/res/layout-land/hud.xml"):
+    layout = app / relative
+    tree = ET.parse(layout)
+    root_xml = tree.getroot()
+    for view_id in ("brp_hud_logo", "brp_hud_online", "brp_hud_x2"):
+        node = root_xml.find(".//*[@" + android_attr("id") + "='@+id/" + view_id + "']")
+        if node is not None:
+            node.set(android_attr("visibility"), "gone")
+    status = root_xml.find(".//*[@" + android_attr("id") + "='@+id/brp_hud_main']")
+    if status is None:
+        raise SystemExit(f"Could not find lower HUD panel in {layout}")
+    status.set(app_attr("layout_constraintTop_toTopOf"), "parent")
+    status.attrib.pop(app_attr("layout_constraintTop_toBottomOf"), None)
+    status.set(android_attr("layout_marginTop"), "@dimen/_35sdp")
+    food_value = root_xml.find(".//*[@" + android_attr("id") + "='@+id/hud_eat_text']")
+    if food_value is not None:
+        food_value.set(android_attr("visibility"), "gone")
+
+    container = root_xml.find(".//*[@" + android_attr("id") + "='@+id/action_buttons_container']")
+    if container is None:
+        raise SystemExit(f"Could not find HUD action strip in {layout}")
+    container.set(android_attr("layout_marginBottom"), "78dp")
+    container.set(android_attr("layout_marginStart"), "8dp")
+    container.set(android_attr("orientation"), "horizontal")
+    # Rebuild one compact strip: Menu and radial toggle stay together; the
+    # other touch controls are revealed by the toggle.
+    for child in list(container): container.remove(child)
+    def image_button(view_id, label, image, width="34dp", height="32dp", visible=False):
+        node = ET.Element("ImageButton")
+        node.set(android_attr("id"), "@+id/" + view_id)
+        node.set(android_attr("layout_width"), width)
+        node.set(android_attr("layout_height"), height)
+        node.set(android_attr("layout_margin"), "2dp")
+        node.set(android_attr("background"), "@android:color/transparent")
+        node.set(android_attr("src"), "@drawable/" + image)
+        node.set(android_attr("scaleType"), "fitCenter")
+        node.set(android_attr("contentDescription"), label)
+        node.set(android_attr("visibility"), "visible" if visible else "gone")
+        container.append(node)
+    image_button("btn_menu", "Menu do jogo", "sunrise_hud_menu", "66dp", "30dp", True)
+    image_button("btn_toggle", "Abrir controles", "sunrise_hud_aim", "34dp", "32dp", True)
+    image_button("btn_alt", "Caminhar (ALT)", "sunrise_hud_alt")
+    image_button("btn_tab", "Ação (TAB)", "sunrise_hud_tab")
+    image_button("btn_f", "Entrar ou sair do veículo (F)", "sunrise_hud_vehicle")
+    image_button("btn_h", "Ação (H)", "sunrise_hud_h")
+    image_button("btn_run", "Correr", "sunrise_hud_run", "42dp", "32dp")
+    image_button("btn_aim", "Mirar", "sunrise_hud_aim")
+    tree.write(layout, encoding="utf-8", xml_declaration=True)
+
+# Bind every displayed touch control to a known native SA-MP/GTASA pad action.
+hud_java = java_root / "ui/hud/Hud.java"
+hj = hud_java.read_text(encoding="utf-8-sig")
+hj = hj.replace("    private ImageButton btnToggle;", "    private ImageButton btnToggle;\n    private ImageButton btnTab;\n    private ImageButton btnF;\n    private ImageButton btnRun;\n    private ImageButton btnAim;", 1)
+hj = hj.replace("    private static final int BUTTON_Y = 8;", "    private static final int BUTTON_Y = 8;\n    private static final int BUTTON_TAB = 9;\n    private static final int BUTTON_F = 10;\n    private static final int BUTTON_RUN = 11;\n    private static final int BUTTON_AIM = 12;", 1)
+hj = hj.replace("        setupButtonWithAnimation(hudButtonMenu, BUTTON_MENU);", "        hudButtonMenu = viewGroup.findViewById(R.id.btn_menu);\n        setupButtonWithAnimation(hudButtonMenu, BUTTON_MENU);", 1)
+for old, new in (
+    ("        setupButtonWithAnimation(btnAlt, BUTTON_ALT);", "        setupPadButton(btnAlt, BUTTON_ALT);"),
+    ("        setupButtonWithAnimation(btnH, BUTTON_H);", "        setupPadButton(btnH, BUTTON_H);"),
+    ("        setupButtonWithAnimation(btnN, BUTTON_N);", "        setupPadButton(btnN, BUTTON_N);"),
+    ("        setupButtonWithAnimation(btnY, BUTTON_Y);", "        setupPadButton(btnY, BUTTON_Y);"),
+):
+    hj = hj.replace(old, new, 1)
+hj = hj.replace("        btnY = viewGroup.findViewById(R.id.btn_y);", "        btnY = viewGroup.findViewById(R.id.btn_y);\n        btnTab = viewGroup.findViewById(R.id.btn_tab);\n        btnF = viewGroup.findViewById(R.id.btn_f);\n        btnRun = viewGroup.findViewById(R.id.btn_run);\n        btnAim = viewGroup.findViewById(R.id.btn_aim);", 1)
+anchor_init = "        hudSeatButton = viewGroup.findViewById(R.id.hud_seat_button);"
+if anchor_init not in hj: raise SystemExit("Hud initViews insertion point missing")
+hj = hj.replace(anchor_init, anchor_init + "\n        setupPadButton(btnTab, BUTTON_TAB);\n        setupPadButton(btnF, BUTTON_F);\n        setupPadButton(btnRun, BUTTON_RUN);\n        setupPadButton(btnAim, BUTTON_AIM);", 1)
+setup_anchor = "    private void animateButtonPress(ImageView button) {"
+setup_method = r'''    private void setupPadButton(ImageButton button, int buttonId) {
+        if (button == null) return;
+        button.setOnTouchListener((view, event) -> {
+            int action = event.getActionMasked();
+            if (action == android.view.MotionEvent.ACTION_DOWN) {
+                nativeSetTouchKey(buttonId, true);
+                animateButtonPress(button);
+                return true;
+            }
+            if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL) {
+                nativeSetTouchKey(buttonId, false);
+                return true;
+            }
+            return action == android.view.MotionEvent.ACTION_MOVE;
+        });
+    }
+
+    private native void nativeSetTouchKey(int buttonId, boolean pressed);
+
+'''
+if setup_anchor not in hj: raise SystemExit("Hud animation insertion point missing")
+hj = hj.replace(setup_anchor, setup_method + setup_anchor, 1)
+old_toggle = '''        if (btnAlt != null) btnAlt.setVisibility(visibility);
+        if (btnH != null) btnH.setVisibility(visibility);
+        if (btnN != null) btnN.setVisibility(visibility);
+        if (btnY != null) btnY.setVisibility(visibility);'''
+new_toggle = '''        if (btnAlt != null) btnAlt.setVisibility(visibility);
+        if (btnTab != null) btnTab.setVisibility(visibility);
+        if (btnF != null) btnF.setVisibility(visibility);
+        if (btnH != null) btnH.setVisibility(visibility);
+        if (btnRun != null) btnRun.setVisibility(visibility);
+        if (btnAim != null) btnAim.setVisibility(visibility);'''
+if old_toggle not in hj: raise SystemExit("Could not find old extended-control toggle")
+hj = hj.replace(old_toggle, new_toggle, 1)
+hj = hj.replace('if (hudEatText != null) hudEatText.setText("100");', 'if (hudEatText != null) { hudEatText.setText("100"); hudEatText.setVisibility(View.GONE); }')
+hud_java.write_text(hj, encoding="utf-8")
+
+# Add JNI mapping for ALT/TAB/F/H/run/aim. These are pad keys documented in pad.h;
+# aiming uses the existing KEY_HANDBRAKE targeting hook, not the fire key.
+cpp = app / "src/main/cpp/multiplayer/java/Hud.cpp"
+c = cpp.read_text(encoding="utf-8-sig")
+if "Java_com_brilliant_game_ui_hud_Hud_nativeSetTouchKey" not in c:
+    c += r'''
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_com_brilliant_game_ui_hud_Hud_nativeSetTouchKey(JNIEnv *env, jobject thiz, jint buttonId, jboolean pressed) {
+    const bool down = (pressed == JNI_TRUE);
+    switch (buttonId) {
+        case 5: LocalPlayerKeys.bKeys[ePadKeys::KEY_WALK] = down; break;                 // ALT
+        case 6: LocalPlayerKeys.bKeys[ePadKeys::KEY_CTRL_BACK] = down; break;           // H
+        case 9: LocalPlayerKeys.bKeys[ePadKeys::KEY_ACTION] = down; break;              // TAB
+        case 10: LocalPlayerKeys.bKeys[ePadKeys::KEY_SECONDARY_ATTACK] = down; break;   // F / enter vehicle
+        case 11: LocalPlayerKeys.bKeys[ePadKeys::KEY_SPRINT] = down; break;             // correr
+        case 12: LocalPlayerKeys.bKeys[ePadKeys::KEY_HANDBRAKE] = down; break;          // mirar/targeting
+        default: break;
+    }
+}
+'''
+cpp.write_text(c, encoding="utf-8")
+
+# Translate the remaining connection and refusal messages rendered by the game.
+translations = {
+    "Подключение к серверу...": "Conectando ao servidor...",
+    "Сервер не ответил. Повторяем попытку...": "O servidor não respondeu. Tentando novamente...",
+    "Сервер перегружен. Повторяем попытку...": "O servidor está sobrecarregado. Tentando novamente...",
+    "Сервер прервал соединение.": "O servidor encerrou a conexão.",
+    "Соединено. Подготовка к игре...": "Conectado. Preparando para entrar no jogo...",
+    "Не удалось инициализировать шифрование.": "Não foi possível iniciar a criptografia.",
+    "Вам запрещено заходить на этот сервер.": "Você não tem permissão para entrar neste servidor.",
+    "Неверный пароль сервера.": "Senha do servidor incorreta.",
+    "Потеряно соединение с сервером. Повторное подключение...": "Conexão com o servidor perdida. Tentando reconectar...",
+    "ОТКЛОНЕНИЕ ПОДКЛЮЧЕНИЯ: недопустимое имя пользователя": "CONEXÃO RECUSADA: nick inválido",
+    "Пожалуйста, выберите другое имя пользователя длиной от 3 до 20 символов": "Escolha outro nick com 3 a 20 caracteres.",
+    "Пожалуйста, используйте только буквы a-z, A-z и цифры от 0 до 9": "Use apenas letras e números no nick.",
+    "Для выхода используйте /quit или нажмите ESC и выберите «Выйти из игры»": "Para sair, use /quit ou pressione ESC e escolha “Sair do jogo”.",
+}
+for relative in ("src/main/cpp/multiplayer/net/netgame.cpp", "src/main/cpp/multiplayer/net/netrpc.cpp"):
+    path = app / relative
+    content = path.read_text(encoding="utf-8-sig")
+    for old, new in translations.items(): content = content.replace(old, new)
+    path.write_text(content, encoding="utf-8")
+
+# Compact horizontal layout for short landscape displays where the previous
+# lower action stack was clipped at the bottom edge.
+launcher_path = assets / "sunrise_launcher.html"
+launcher = launcher_path.read_text(encoding="utf-8")
+responsive = '''
+@media (orientation:landscape) and (max-height:520px){
+ .screen{min-height:0;height:100dvh}
+ .profile{top:10px;left:12px;height:44px;padding:0 11px 0 8px;gap:8px}
+ .avatar{width:32px;height:32px}
+ .socials{top:10px;right:12px;flex-direction:row;gap:6px}
+ .social{width:36px;height:36px;border-radius:10px}
+ .actions{left:12px;right:auto;bottom:60px;width:min(240px,42vw);gap:5px}
+ .action{height:40px;padding:0 10px;gap:8px;border-radius:10px;font-size:10px}
+ .action-icon{width:22px;height:22px}
+ .action-icon svg{width:19px;height:19px}
+ .play-wrap{left:auto;right:12px;bottom:12px;width:min(210px,30vw)}
+ .play{width:100%;height:48px;border-radius:11px;font-size:15px;gap:9px}
+ .play svg{width:20px;height:20px}
+ .sunrise-status{left:12px;bottom:3px;font-size:8px;max-width:35vw}
+}
+'''
+if "@media (orientation:landscape) and (max-height:520px)" not in launcher:
+    launcher = launcher.replace("</style>", responsive + "</style>", 1)
+launcher_path.write_text(launcher, encoding="utf-8")
+(assets / "urbano_launcher.html").write_text(launcher, encoding="utf-8")
+
 # Replace the legacy Brilliant brand visible in the in-game player HUD/tab.
 replacements = {
     app / "src/main/res/layout/tab.xml": [("android:text=\"Brilliant\"", "android:text=\"SunRise RP\"")],
@@ -221,4 +427,4 @@ r = r.replace("Registro do Urbano City anexado.", "Registro do SunRise anexado."
 report.write_text(r, encoding="utf-8")
 
 # Avoid accidental HTTP/file navigation from either WebView.
-print("Applied SunRise home/settings screens, persistent nickname bridge, native play/reinstall/log actions, logo assets, and HUD labels")
+print("Applied SunRise screens, responsive launcher, native settings, status HUD, Harsh-style touch keys, menu, vehicle/run/aim controls, and Portuguese connection messages")

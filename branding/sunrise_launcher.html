@@ -116,6 +116,22 @@ body{overflow:hidden}
 }
 .sunrise-status{position:absolute;z-index:2;left:2.2%;bottom:1.2%;color:#ffe2b2;font:700 10px Arial,sans-serif;letter-spacing:.8px;text-shadow:0 2px 8px #000}
 @media(max-width:700px){.sunrise-status{left:16px;bottom:2px;font-size:9px}}
+
+@media (orientation:landscape) and (max-height:520px){
+ .screen{min-height:0;height:100dvh}
+ .profile{top:10px;left:12px;height:44px;padding:0 11px 0 8px;gap:8px}
+ .avatar{width:32px;height:32px}
+ .socials{top:10px;right:12px;flex-direction:row;gap:6px}
+ .social{width:36px;height:36px;border-radius:10px}
+ .actions{left:12px;right:auto;bottom:60px;width:min(240px,42vw);gap:5px}
+ .action{height:40px;padding:0 10px;gap:8px;border-radius:10px;font-size:10px}
+ .action-icon{width:22px;height:22px}
+ .action-icon svg{width:19px;height:19px}
+ .play-wrap{left:auto;right:12px;bottom:12px;width:min(210px,30vw)}
+ .play{width:100%;height:48px;border-radius:11px;font-size:15px;gap:9px}
+ .play svg{width:20px;height:20px}
+ .sunrise-status{left:12px;bottom:3px;font-size:8px;max-width:35vw}
+}
 </style>
 </head>
 <body>

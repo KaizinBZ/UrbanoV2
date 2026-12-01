@@ -18,9 +18,9 @@ gradle = app / "build.gradle"
 g = gradle.read_text(encoding="utf-8")
 g = g.replace('applicationId "com.brilliant.game"', f'applicationId "{new}"')
 for previous in range(2001, 2011):
-    g = g.replace(f'versionCode {previous}', 'versionCode 2012')
+    g = g.replace(f'versionCode {previous}', 'versionCode 2013')
 for previous in range(1, 11):
-    g = g.replace(f'versionName "2.0.{previous}"', 'versionName "2.0.12"')
+    g = g.replace(f'versionName "2.0.{previous}"', 'versionName "2.0.13"')
 g = g.replace('UrbanoV2-${buildType}.apk', 'SunRise-${buildType}.apk')
 if f'applicationId "{new}"' not in g:
     raise SystemExit("Failed to set UrbanoRP applicationId")
@@ -113,4 +113,4 @@ for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text('''<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@android:color/black" />\n    <foreground android:drawable="@mipmap/ic_launcher_foreground" />\n</adaptive-icon>\n''', encoding="utf-8")
 
-print(f"Prepared SunRise / {new} / version 2.0.12-beta using provided logo; validate v2 for minSdk 26 and v1 separately for API 23 compatibility")
+print(f"Prepared SunRise / {new} / version 2.0.13-beta using provided logo; validate v2 for minSdk 26 and v1 separately for API 23 compatibility")

@@ -216,7 +216,7 @@ jobs:
         run: |
           APK=$(find project/app/build/outputs/apk -type f -name '*.apk' | head -n 1)
           test -n "$APK" && test -s "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2012' versionName='2.0.12-beta'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2013' versionName='2.0.13-beta'"
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Verify persistent UrbanoRP signing certificate
@@ -226,7 +226,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SunRise-signed-2.0.12
+          name: SunRise-signed-2.0.13
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 30
@@ -234,5 +234,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="sunrise-2.0.12-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "SunRise 2.0.12 beta ${GITHUB_RUN_NUMBER}" --notes 'SunRise 2.0.12 beta: telas HTML de início/configurações, marca SunRise no app e no HUD, nick salvo em settings.ini, reinstalação e relatório ligados às ações nativas. Mantém pacote com.urbanorp.city e assinatura permanente para preservar atualização por cima e dados. ARM64, mapa da source inalterado. A compilação e assinatura foram verificadas; cache, mapa, conexão e FPS precisam de teste no aparelho. A chave de assinatura não é distribuída.'
+          TAG="sunrise-2.0.13-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "SunRise 2.0.13 beta ${GITHUB_RUN_NUMBER}" --notes 'SunRise 2.0.13 beta: telas HTML SunRise responsivas, HUD com controles ALT/TAB/F/H, Menu, veículo, corrida e mira ligados às teclas nativas; widgets do topo removidos, barra inferior preservada e valor numérico da fome oculto. Mensagens de conexão e recusa traduzidas para português. Mantém pacote com.urbanorp.city, assinatura permanente e mapa original. Build e assinatura serão verificados no CI; cache, mapa, conexão, ações de toque e FPS ainda precisam de teste no aparelho. A chave de assinatura não é distribuída.'
