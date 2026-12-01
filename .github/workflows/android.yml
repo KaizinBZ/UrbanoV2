@@ -16,7 +16,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout private UrbanoV2 project
+      - name: Checkout UrbanoV2 project
         uses: actions/checkout@v4
       - name: Reassemble sanitized source archive
         run: cat source/parts/part-*.bin > "$RUNNER_TEMP/urbanov2-source.zip"
@@ -48,6 +48,8 @@ jobs:
         run: python3 branding/apply_features.py project
       - name: Install horizontal HTML launcher and native actions
         run: python3 branding/apply_html_launcher.py project
+      - name: Apply SunRise home, settings, logo and HUD identity
+        run: python3 branding/apply_sunrise.py project
       - name: Resolve merged backup attribute
         run: |
           python3 - <<'PY'
@@ -201,7 +203,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: UrbanoCity-signature-diagnostics-${{ github.run_number }}
+          name: SunRise-signature-diagnostics-${{ github.run_number }}
           path: signing-diagnostics/
           if-no-files-found: ignore
           retention-days: 3
@@ -214,7 +216,7 @@ jobs:
         run: |
           APK=$(find project/app/build/outputs/apk -type f -name '*.apk' | head -n 1)
           test -n "$APK" && test -s "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2010' versionName='2.0.10-beta'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2011' versionName='2.0.11-beta'"
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Verify persistent UrbanoRP signing certificate
@@ -224,13 +226,13 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: UrbanoCity-signed-2.0.10
+          name: SunRise-signed-2.0.11
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 30
-      - name: Publish public Urbano City beta release
+      - name: Publish public SunRise beta release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="urbano-city-2.0.10-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "Urbano City 2.0.10 beta ${GITHUB_RUN_NUMBER}" --notes 'APK beta do UrbanoRP com launcher horizontal HTML, ações nativas e assinatura final v1/v2, com verificação separada por faixa de API. Pacote com.urbanorp.city; assinatura permanente para instalar futuras atualizacoes por cima. Mantem o mapa proprio da source. Build ainda precisa ser testado no aparelho para confirmar cache, mapa e conexao. Nao distribuimos a chave de assinatura.'
+          TAG="sunrise-2.0.11-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "SunRise 2.0.11 beta ${GITHUB_RUN_NUMBER}" --notes 'SunRise 2.0.11 beta: telas HTML de início/configurações, marca SunRise no app e no HUD, nick salvo em settings.ini, reinstalação e relatório ligados às ações nativas. Mantém pacote com.urbanorp.city e assinatura permanente para preservar atualização por cima e dados. ARM64, mapa da source inalterado. A compilação e assinatura foram verificadas; cache, mapa, conexão e FPS precisam de teste no aparelho. A chave de assinatura não é distribuída.'

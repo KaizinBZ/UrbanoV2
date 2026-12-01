@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101b2c">
+<title>SunRise Player — Configurações</title>
+<style>
+:root{
+  --blue:#35b9f5;
+  --blue-deep:#07579b;
+  --ink:#0b1422;
+  --white:#f7f9ff;
+  --muted:#aebbd0;
+  --glass:rgba(9,18,31,.70);
+  --line:rgba(150,195,235,.22);
+}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0}
+body{
+  overflow:hidden;
+  color:var(--white);
+  background:#101a2a;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+}
+button,input{font:inherit}
+button{ -webkit-tap-highlight-color:transparent }
+.screen{
+  position:relative;
+  width:100%;
+  height:100vh;
+  height:100dvh;
+  min-height:520px;
+  overflow:auto;
+  isolation:isolate;
+  background:
+    radial-gradient(ellipse at 8% 23%,rgba(43,119,196,.55),transparent 38%),
+    radial-gradient(ellipse at 100% 72%,rgba(115,37,67,.34),transparent 35%),
+    linear-gradient(125deg,#14243a 0%,#0c1422 52%,#171521 100%);
+}
+.screen:before{
+  content:"";
+  position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:
+    linear-gradient(90deg,rgba(8,15,27,.22),rgba(8,15,27,.53)),
+    radial-gradient(ellipse at 35% 50%,transparent 0%,rgba(4,10,18,.25) 75%);
+}
+.screen:after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(5,12,22,.12),transparent 26%,rgba(5,10,18,.22));
+}
+.shell{
+  width:min(100%,1120px);
+  min-height:100%;
+  margin:0 auto;
+  padding:36px 54px 34px;
+  display:flex;
+  flex-direction:column;
+}
+.topbar{display:flex;align-items:center;gap:22px}
+.back{
+  width:48px;height:48px;flex:none;display:grid;place-items:center;
+  border:1px solid var(--line);border-radius:14px;
+  color:#fff;background:rgba(12,25,42,.48);
+  cursor:pointer;transition:.2s;
+  box-shadow:0 8px 22px #0002,inset 0 1px #ffffff12;
+}
+.back:hover{border-color:#65caff;color:var(--blue);transform:translateX(-2px)}
+.back svg{width:25px;height:25px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.heading{margin-top:22px;text-align:center}
+.heading h1{
+  margin:0;font-size:clamp(34px,5.1vw,58px);line-height:1.04;
+  font-weight:850;letter-spacing:.025em;text-shadow:0 5px 22px #0005;
+}
+.heading p{margin:13px 0 0;color:#d6e0ed;font-size:clamp(15px,2vw,20px);font-weight:400}
+.content{
+  width:min(100%,680px);
+  margin:clamp(48px,10vh,100px) auto 0;
+}
+.field-label{display:block;margin:0 0 12px 2px;font-size:16px;font-weight:750;color:#f1f5fc}
+.field-label span{font-weight:550;color:#9daac0}
+.nick-wrap{
+  height:68px;display:flex;align-items:center;gap:15px;padding:0 21px;
+  border:1px solid rgba(128,175,220,.19);border-radius:14px;
+  background:linear-gradient(110deg,rgba(18,35,54,.88),rgba(11,25,40,.82));
+  box-shadow:0 12px 30px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.045);
+  transition:border-color .2s,box-shadow .2s;
+}
+.nick-wrap:focus-within{border-color:rgba(61,184,247,.72);box-shadow:0 0 0 3px rgba(53,185,245,.12),0 12px 30px #0003}
+.nick-icon{width:25px;height:25px;flex:none;color:#eaf5ff}
+.nick-icon svg{width:100%;height:100%;fill:currentColor}
+.nick-wrap input{
+  min-width:0;width:100%;height:100%;border:0;outline:0;background:transparent;
+  color:#fff;font-size:19px;font-weight:650;letter-spacing:.01em;
+}
+.nick-wrap input::placeholder{color:#8293a9;font-weight:500}
+.hint{margin:9px 2px 0;color:#91a2b9;font-size:12px}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:38px}
+.primary-action{
+  position:relative;min-height:64px;padding:0 20px;overflow:hidden;
+  border:1px solid rgba(120,207,255,.32);border-radius:13px;
+  background:linear-gradient(105deg,#35baf5 0%,#168bd4 48%,#07569d 100%);
+  color:#fff;font-size:16px;font-weight:800;letter-spacing:.01em;
+  box-shadow:0 10px 25px rgba(0,74,143,.28),inset 0 1px rgba(255,255,255,.24);
+  cursor:pointer;transition:transform .2s,filter .2s,box-shadow .2s;
+}
+.primary-action:before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 20%,rgba(255,255,255,.2) 50%,transparent 78%);
+  transform:translateX(-110%);transition:transform .5s;
+}
+.primary-action:hover{transform:translateY(-2px);filter:brightness(1.09);box-shadow:0 14px 28px rgba(0,94,170,.36),0 0 18px rgba(48,177,245,.16)}
+.primary-action:hover:before{transform:translateX(110%)}
+.primary-action:active{transform:translateY(0) scale(.99)}
+.social-area{margin-top:42px;text-align:center}
+.social-area h2{margin:0 0 20px;font-size:20px;font-weight:800;letter-spacing:-.01em}
+.social-list{display:flex;justify-content:center;gap:16px}
+.social{
+  width:76px;height:76px;display:grid;place-items:center;border-radius:13px;
+  color:white;text-decoration:none;border:1px solid rgba(255,255,255,.2);
+  box-shadow:0 10px 24px #0003,inset 0 1px #ffffff35;
+  transition:transform .2s,filter .2s,box-shadow .2s;
+}
+.social:hover{transform:translateY(-4px);filter:brightness(1.1);box-shadow:0 14px 28px #0004}
+.social svg{width:33px;height:33px;fill:currentColor}
+.telegram{background:linear-gradient(145deg,#2bc4f4,#078ed4)}
+.vk{background:linear-gradient(145deg,#77b9f4,#397fc4)}
+.discord{background:linear-gradient(145deg,#9ba8ff,#5865d9)}
+.footer-note{margin-top:auto;padding-top:35px;text-align:center;color:#8091a8;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+/* Modal */
+.overlay{
+  position:fixed;inset:0;z-index:5;display:none;place-items:center;padding:18px;
+  background:rgba(3,8,15,.74);backdrop-filter:blur(8px);
+}
+.overlay.open{display:grid}
+.dialog{
+  width:min(420px,100%);padding:25px;border-radius:18px;
+  border:1px solid rgba(82,179,238,.38);
+  background:linear-gradient(145deg,#172b43,#0c1727);
+  box-shadow:0 25px 70px #0009,0 0 25px #168bd422;
+}
+.dialog h3{margin:0 0 9px;font-size:21px}
+.dialog p{margin:0;color:#b5c3d5;font-size:14px;line-height:1.55}
+.dialog-actions{display:flex;gap:10px;margin-top:22px}
+.dialog-actions button{flex:1;min-height:43px;border-radius:10px;border:1px solid #ffffff24;color:#fff;background:#26384d;font-weight:750;cursor:pointer}
+.dialog-actions .confirm{border-color:#45baf4;background:linear-gradient(110deg,#29a9e8,#075da7)}
+.toast{
+  position:fixed;z-index:8;left:50%;bottom:22px;transform:translate(-50%,15px);
+  opacity:0;pointer-events:none;padding:12px 17px;border:1px solid #55bdf477;
+  border-radius:11px;background:rgba(10,22,36,.96);color:#eff9ff;font-size:13px;
+  box-shadow:0 8px 28px #0007;transition:.22s;text-align:center;max-width:calc(100% - 30px)
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:700px){
+  .screen{min-height:600px}
+  .shell{padding:22px 22px 24px}
+  .topbar{gap:14px}
+  .back{width:43px;height:43px;border-radius:12px}
+  .heading{margin-top:24px}
+  .heading h1{font-size:clamp(32px,9vw,47px)}
+  .heading p{margin-top:9px}
+  .content{margin-top:clamp(90px,17vh,150px)}
+  .field-label{font-size:14px}
+  .nick-wrap{height:62px;padding:0 17px}
+  .nick-wrap input{font-size:17px}
+  .buttons{grid-template-columns:1fr;gap:12px;margin-top:30px}
+  .primary-action{min-height:59px;font-size:15px}
+  .social-area{margin-top:35px}
+  .social-area h2{font-size:18px;margin-bottom:17px}
+  .social{width:66px;height:66px}
+  .social svg{width:29px;height:29px}
+  .footer-note{padding-top:25px}
+}
+@media(max-height:760px) and (min-width:701px){
+  .shell{padding-top:22px;padding-bottom:20px}
+  .heading{margin-top:10px}
+  .content{margin-top:5vh}
+  .buttons{margin-top:24px}
+  .social-area{margin-top:25px}
+  .social{width:62px;height:62px}
+  .footer-note{padding-top:15px}
+}
+@media(max-width:380px){
+  .shell{padding-left:16px;padding-right:16px}
+  .content{margin-top:75px}
+  .social{width:60px;height:60px}
+}
+</style>
+</head>
+<body>
+<main class="screen">
+  <div class="shell">
+    <div class="topbar">
+      <button class="back" id="backButton" aria-label="Voltar" title="Voltar">
+        <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+    </div>
+
+    <header class="heading">
+      <h1>CONFIGURAÇÕES</h1>
+      <p>Personalize seu jogo</p>
+    </header>
+
+    <section class="content">
+      <label class="field-label" for="nickname">Seu nick. <span>(exemplo: Nome_Sobrenome)</span></label>
+      <div class="nick-wrap">
+        <span class="nick-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5Z"/></svg>
+        </span>
+        <input id="nickname" type="text" maxlength="24" value="" placeholder="Nome_Sobrenome" autocomplete="nickname">
+      </div>
+      <p class="hint">Seu nome será utilizado para identificar seu personagem.</p>
+
+      <div class="buttons">
+        <button class="primary-action" id="reinstall">Reinstalar o jogo</button>
+        <button class="primary-action" id="crashlog">Gerar registro de crash</button>
+      </div>
+
+      <section class="social-area">
+        <h2>Acompanhe as novidades</h2>
+        <div class="social-list">
+          <a class="social telegram" href="#" data-social="Telegram" aria-label="Telegram" title="Telegram">
+            <svg viewBox="0 0 24 24"><path d="M21.5 3.2 18.2 20c-.25 1.2-.95 1.5-1.95.95l-5.4-4-2.6 2.5c-.3.3-.55.55-1.1.55l.4-5.5L17.6 6.2c.4-.35-.1-.55-.6-.2L5.9 13.1.6 11.45c-1.15-.35-1.15-1.15.25-1.7L20.5 2.2c.95-.35 1.8.25 1 1Z"/></svg>
+          </a>
+          <a class="social vk" href="#" data-social="VK" aria-label="VK" title="VK">
+            <svg viewBox="0 0 24 24"><path d="M2.2 7.2c.2 7.2 3.8 11.5 10 11.5h.4v-4.1c2.3.2 4 1.9 4.7 4.1h4.2c-1.1-3.8-3.4-5.7-4.8-6.4 1.4-.9 3.4-3.1 4.1-6.1h-3.8c-.7 2.4-2.5 4.7-4.4 4.9V6.2H8.8v8.6c-1.9-.5-4.2-3-4.4-7.6H2.2Z"/></svg>
+          </a>
+          <a class="social discord" href="#" data-social="Discord" aria-label="Discord" title="Discord">
+            <svg viewBox="0 0 24 24"><path d="M19.7 5.1A18 18 0 0 0 15.3 3.7l-.5 1a16.5 16.5 0 0 0-5.6 0l-.5-1a18 18 0 0 0-4.4 1.4C1.5 9.2.8 13.2 1.2 17.1a18 18 0 0 0 5.4 2.7l1.2-1.9-1.9-.9.5-.4c3.6 1.7 7.5 1.7 11 0l.5.4-1.9.9 1.2 1.9a18 18 0 0 0 5.4-2.7c.5-4.5-.8-8.5-2.9-12Zm-11 9.6c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2Zm6.6 0c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2Z"/></svg>
+          </a>
+        </div>
+      </section>
+    </section>
+    <div class="footer-note">SUNRISE PLAYER</div>
+  </div>
+</main>
+
+<div class="overlay" id="overlay">
+  <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+    <h3 id="dialogTitle">Confirmar ação</h3>
+    <p id="dialogMessage">Deseja continuar?</p>
+    <div class="dialog-actions">
+      <button id="dismiss">Cancelar</button>
+      <button class="confirm" id="accept">Confirmar</button>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const overlay = document.getElementById('overlay');
+window.SunRiseSettings={setNickname(value){document.getElementById('nickname').value=value||'';}};
+const dialogTitle = document.getElementById('dialogTitle');
+const dialogMessage = document.getElementById('dialogMessage');
+const toast = document.getElementById('toast');
+let pendingAction = '';
+
+function notify(message){
+  toast.textContent = message;
+  toast.classList.add('show');
+  clearTimeout(notify.timer);
+  notify.timer = setTimeout(() => toast.classList.remove('show'), 2800);
+}
+function ask(title, message, action){
+  pendingAction = action;
+  dialogTitle.textContent = title;
+  dialogMessage.textContent = message;
+  overlay.classList.add('open');
+}
+function closeDialog(){ overlay.classList.remove('open'); }
+document.getElementById('backButton').addEventListener('click', () => { if(window.SunRiseNative) SunRiseNative.goBack(); });
+document.getElementById('reinstall').addEventListener('click', () => {
+  ask('Reinstalar o jogo', 'O cache será verificado e reinstalado. Deseja continuar?', 'reinstall');
+});
+document.getElementById('crashlog').addEventListener('click', () => {
+  ask('Gerar registro de crash', 'O aplicativo vai criar um relatório de diagnóstico para compartilhar. Continuar?', 'crash');
+});
+document.getElementById('dismiss').addEventListener('click', closeDialog);
+document.getElementById('accept').addEventListener('click', () => {
+  closeDialog();
+  if(pendingAction === 'reinstall' && window.SunRiseNative) SunRiseNative.reinstallGame();
+  if(pendingAction === 'crash' && window.SunRiseNative) SunRiseNative.generateCrashReport();
+});
+overlay.addEventListener('click', e => { if(e.target === overlay) closeDialog(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeDialog(); });
+document.querySelectorAll('[data-social]').forEach(link => {
+  link.addEventListener('click', e => {
+    if(link.getAttribute('href') === '#'){
+      e.preventDefault();
+      if(window.SunRiseNative) SunRiseNative.openSocial(link.dataset.social);
+    }
+  });
+});
+document.getElementById('nickname').addEventListener('change', e => {
+  const nick = e.target.value.trim();
+  if(!nick){ notify('Digite um nick válido.'); return; }
+  if(!/^[A-Za-z0-9_]{3,24}$/.test(nick)){ notify('Use de 3 a 24 letras, números ou _ no nick.'); return; }
+  if(window.SunRiseNative) SunRiseNative.saveNickname(nick);
+});
+</script>
+</body>
+</html>

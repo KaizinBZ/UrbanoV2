@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply UrbanoRP branding/package metadata to the sanitized source before CI build."""
+"""Apply SunRise visual branding while preserving the installed package ID and signing identity."""
 from pathlib import Path
 import base64
 import json
@@ -13,29 +13,15 @@ old = "com.brilliant.game"
 new = "com.urbanorp.city"
 
 # Keep the existing Java namespace (internal class/package references), but give
-# the installed app its distinct UrbanoRP application ID.
+# the installed app its already-established package ID.
 gradle = app / "build.gradle"
 g = gradle.read_text(encoding="utf-8")
 g = g.replace('applicationId "com.brilliant.game"', f'applicationId "{new}"')
-g = g.replace('versionCode 2001', 'versionCode 2010')
-g = g.replace('versionCode 2002', 'versionCode 2010')
-g = g.replace('versionCode 2003', 'versionCode 2010')
-g = g.replace('versionCode 2004', 'versionCode 2010')
-g = g.replace('versionCode 2005', 'versionCode 2010')
-g = g.replace('versionCode 2006', 'versionCode 2010')
-g = g.replace('versionCode 2007', 'versionCode 2010')
-g = g.replace('versionCode 2008', 'versionCode 2010')
-g = g.replace('versionCode 2009', 'versionCode 2010')
-g = g.replace('versionName "2.0.1"', 'versionName "2.0.10"')
-g = g.replace('versionName "2.0.2"', 'versionName "2.0.10"')
-g = g.replace('versionName "2.0.3"', 'versionName "2.0.10"')
-g = g.replace('versionName "2.0.4"', 'versionName "2.0.10"')
-g = g.replace('versionName "2.0.5"', 'versionName "2.0.10"')
-g = g.replace('versionName "2.0.6"', 'versionName "2.0.10"')
-g = g.replace('versionName "2.0.7"', 'versionName "2.0.10"')
-g = g.replace('versionName "2.0.8"', 'versionName "2.0.10"')
-g = g.replace('versionName "2.0.9"', 'versionName "2.0.10"')
-g = g.replace('UrbanoV2-${buildType}.apk', 'UrbanoCity-${buildType}.apk')
+for previous in range(2001, 2011):
+    g = g.replace(f'versionCode {previous}', 'versionCode 2011')
+for previous in range(1, 11):
+    g = g.replace(f'versionName "2.0.{previous}"', 'versionName "2.0.11"')
+g = g.replace('UrbanoV2-${buildType}.apk', 'SunRise-${buildType}.apk')
 if f'applicationId "{new}"' not in g:
     raise SystemExit("Failed to set UrbanoRP applicationId")
 signing = '''    signingConfigs {\n        urbanorpRelease {\n            storeFile file(System.getenv("URBANORP_KEYSTORE_PATH"))\n            storePassword System.getenv("URBANORP_KEYSTORE_PASSWORD")\n            keyAlias System.getenv("URBANORP_KEY_ALIAS")\n            keyPassword System.getenv("URBANORP_KEYSTORE_PASSWORD")\n            enableV1Signing false\n            enableV2Signing true\n        }\n    }\n\n'''
@@ -70,9 +56,9 @@ strings_path = app / "src/main/res/values/strings.xml"
 tree = ET.parse(strings_path)
 for node in tree.getroot().findall("string"):
     if node.attrib.get("name") == "app_name":
-        node.text = "Urbano City"
+        node.text = "SunRise"
     elif node.attrib.get("name") == "lildrug":
-        node.text = "URBANORP (arm64-v8a)"
+        node.text = "SUNRISE (arm64-v8a)"
 tree.write(strings_path, encoding="utf-8", xml_declaration=True)
 
 # Update app-specific external storage paths, not Java package declarations.
@@ -95,7 +81,7 @@ if test.exists():
     t = test.read_text(encoding="utf-8-sig").replace(f'assertEquals("{old}", appContext.getPackageName())', f'assertEquals("{new}", appContext.getPackageName())')
     test.write_text(t, encoding="utf-8")
 
-# Copy the supplied Urbano City logo into launcher/app icon resources.
+# Copy the supplied SunRise logo into launcher/app icon resources.
 icons = Path("branding/icons")
 def materialize_icon(name: str) -> Path:
     encoded = icons / (name + ".b64")
@@ -121,10 +107,10 @@ drawable = app / "src/main/res/drawable"
 drawable.mkdir(parents=True, exist_ok=True)
 shutil.copyfile(materialize_icon("xxxhdpi-ic_launcher.png"), drawable / "ic_launcher.png")
 
-# Adaptive icon with a black background and the user-provided white wordmark.
+# Adaptive icon with a black background and the user-provided SunRise artwork.
 for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
     path = app / "src/main/res/mipmap-anydpi-v26" / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text('''<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@android:color/black" />\n    <foreground android:drawable="@mipmap/ic_launcher_foreground" />\n</adaptive-icon>\n''', encoding="utf-8")
 
-print(f"Prepared Urbano City / {new} / version 2.0.10-beta using provided logo; validate v2 for minSdk 26 and v1 separately for API 23 compatibility")
+print(f"Prepared SunRise / {new} / version 2.0.11-beta using provided logo; validate v2 for minSdk 26 and v1 separately for API 23 compatibility")

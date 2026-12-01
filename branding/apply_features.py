@@ -384,9 +384,9 @@ methods = r'''
                 if (appFiles == null) throw new IOException("Armazenamento do app indisponível");
                 File reports = new File(appFiles, "reports");
                 if (!reports.isDirectory() && !reports.mkdirs()) throw new IOException("Não foi possível criar a pasta de relatórios");
-                File report = new File(reports, "UrbanoRP-diagnostico-crash.txt");
+                File report = new File(reports, "SunRise-diagnostico-crash.txt");
                 StringBuilder out = new StringBuilder();
-                out.append("UrbanoRP — Relatório de diagnóstico\n");
+                out.append("SunRise — Relatório de diagnóstico\n");
                 out.append("Data: ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.getDefault()).format(new Date())).append("\n");
                 out.append("App: ").append(getPackageName()).append("\n");
                 out.append("Android: ").append(android.os.Build.VERSION.RELEASE).append(" (API ").append(android.os.Build.VERSION.SDK_INT).append(")\n");
@@ -429,8 +429,8 @@ methods = r'''
                 Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", report);
                 Intent share = new Intent(Intent.ACTION_SEND);
                 share.setType("text/plain");
-                share.putExtra(Intent.EXTRA_SUBJECT, "Relatório de diagnóstico UrbanoRP");
-                share.putExtra(Intent.EXTRA_TEXT, "Registro do Urbano City anexado. Confira se o relatório inclui dados pessoais antes de compartilhar.");
+                share.putExtra(Intent.EXTRA_SUBJECT, "Relatório de diagnóstico SunRise");
+                share.putExtra(Intent.EXTRA_TEXT, "Registro do SunRise anexado. Confira se o relatório inclui dados pessoais antes de compartilhar.");
                 share.putExtra(Intent.EXTRA_STREAM, uri);
                 share.setClipData(ClipData.newUri(getContentResolver(), report.getName(), uri));
                 share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
