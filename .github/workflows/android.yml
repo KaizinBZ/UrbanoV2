@@ -56,6 +56,8 @@ jobs:
         run: python3 branding/apply_sunrise_hud_2016.py project
       - name: Apply approved SunRise 2.0.17 HUD and launcher corrections
         run: python3 branding/apply_sunrise_hud_2017.py project
+      - name: Apply approved SunRise 2.0.18 HUD reference revision
+        run: python3 branding/apply_sunrise_hud_2018.py project
       - name: Resolve merged backup attribute
         run: |
           python3 - <<'PY'
@@ -222,7 +224,7 @@ jobs:
         run: |
           APK=$(find project/app/build/outputs/apk -type f -name '*.apk' | head -n 1)
           test -n "$APK" && test -s "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2017' versionName='2.0.17-beta'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2018' versionName='2.0.18-beta'"
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Verify persistent UrbanoRP signing certificate
@@ -232,7 +234,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SunRise-signed-2.0.17
+          name: SunRise-signed-2.0.18
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 30
@@ -240,5 +242,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="sunrise-2.0.17-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "SunRise 2.0.17 beta ${GITHUB_RUN_NUMBER}" --notes 'SunRise 2.0.17 beta: HUD revisado com comida, vida e colete dispostos em arco ao redor do minimapa; estrelas fora do chat; chat deslocado em direção ao meio da tela e botão compacto com seta alinhado acima dele. Mantém MENU visível sem ação, remove o botão que exibia controles auxiliares e as teclas virtuais para futura interação por aproximação. Remove o fundo/decoração antiga do painel, preservando o ícone de soco e o dinheiro real acima dele. Mantém o pacote Android, a assinatura permanente, o mapa e o cache instalados. Build, manifesto, alinhamento, assinatura e versão serão verificados pelo CI; testes de aparência e execução ainda precisam de confirmação no aparelho.'
+          TAG="sunrise-2.0.18-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "SunRise 2.0.18 beta ${GITHUB_RUN_NUMBER}" --notes 'SunRise 2.0.18 beta: HUD conforme à nova referência. Indicadores circulares de vida/colete e comida marcada como sem valor disponível ficam na coluna ao lado do minimapa; estrelas reais do nível de procurado passam para o antigo local do MENU, que foi removido. Adicionado quadrado visual no canto superior direito sem função inventada. Chat movido mais para o centro com seta compacta acima dele. Removidos os controles virtuais para futura interação por aproximação. Painel antigo fica transparente, com design novo para o dinheiro real acima do punho, cujo ícone foi ampliado. Mantém com.urbanorp.city, assinatura permanente, mapa e cache separado para atualizar por cima. CI verifica compilação, manifesto, versão, alinhamento e assinatura; aparência e runtime ainda precisam de teste no aparelho.'
