@@ -283,7 +283,7 @@ for name in ("sunrise_hud_controls.xml", "sunrise_hud_alt.xml", "sunrise_hud_tab
 gradle = app / "build.gradle"
 g = required(gradle)
 g, c = re.subn(r'(?m)^(\s*versionCode\s+)\d+\s*$', r'\g<1>2017', g, count=1)
-g, v = re.subn(r'(?m)^(\s*versionName\s+)"[^"]+"\s*$', r'\g<1>"2.0.17-beta"', g, count=1)
+g, v = re.subn(r'(?m)^(\s*versionName\s+)"[^"]+"\s*$', r'\g<1>"2.0.17"', g, count=1)
 if c != 1 or v != 1:
     raise SystemExit("Could not safely set 2.0.17 version")
 gradle.write_text(g, encoding="utf-8")
