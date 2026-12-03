@@ -1,0 +1,47 @@
+name: Compile isolated SunRise GM candidate
+on:
+  push:
+    branches: [sunrise-gm-feature-completion-20261203]
+    paths:
+      - 'sunrise-gm-candidate-source.zip'
+      - '.github/workflows/sunrise-gm-compile.yml'
+permissions:
+  contents: read
+jobs:
+  pawn-compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack isolated source bundle
+        run: unzip -q sunrise-gm-candidate-source.zip -d sunrise-gm-candidate
+      - name: Install 32-bit runtime for official Pawn compiler
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y libc6:i386 libgcc-s1:i386 zlib1g:i386
+      - name: Download pinned Pawn compiler
+        run: |
+          curl --fail --location --silent --show-error \
+            https://github.com/pawn-lang/compiler/releases/download/v3.10.10/pawnc-3.10.10-linux.tar.gz \
+            --output "$RUNNER_TEMP/pawncc.tar.gz"
+          tar -xzf "$RUNNER_TEMP/pawncc.tar.gz" -C "$RUNNER_TEMP"
+      - name: Run static checks and compile using vendored SA-MP 0.3.7 includes
+        run: |
+          python3 sunrise-gm-candidate/tests/static_checks.py
+          chmod +x "$RUNNER_TEMP/pawnc-3.10.10-linux/bin/pawncc"
+          LD_LIBRARY_PATH="$RUNNER_TEMP/pawnc-3.10.10-linux/lib" \
+            "$RUNNER_TEMP/pawnc-3.10.10-linux/bin/pawncc" \
+            -i"$GITHUB_WORKSPACE/sunrise-gm-candidate/include" \
+            -o"$RUNNER_TEMP/GM.amx" \
+            "$GITHUB_WORKSPACE/sunrise-gm-candidate/GM.pwn"
+          test -s "$RUNNER_TEMP/GM.amx"
+          sha256sum "$RUNNER_TEMP/GM.amx" | tee "$RUNNER_TEMP/GM.amx.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sunrise-gm-candidate-amx
+          path: |
+            ${{ runner.temp }}/GM.amx
+            ${{ runner.temp }}/GM.amx.sha256
+          if-no-files-found: error
+          retention-days: 14
