@@ -194,24 +194,20 @@ jobs:
           grep -F 'Verified using v2 scheme (APK Signature Scheme v2): true' "$RUNNER_TEMP/imperio-sign/verify.txt"
           "$BT/zipalign" -c -v 4 dist/Rio-City-110-Test.apk
           python3 - <<'PY'
-          import os,re,subprocess,zipfile
+          import zipfile
           p='dist/Rio-City-110-Test.apk'
           with zipfile.ZipFile(p) as z:
               if z.testzip(): raise SystemExit('APK ZIP integrity failed')
               names=z.namelist()
-              if not any(re.fullmatch(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex',n) for n in names):
-                  raise SystemExit('DEX bytecode missing from APK')
+              for required in ['classes.dex','rio_city_main_bg.jpg','rio_city_loading_bg.jpg','capa_icon.png','nexion_logo.png']:
+                  if not any(n.endswith('/'+required) for n in names): raise SystemExit('Missing APK resource: '+required)
               libs=[n for n in names if n.startswith('lib/') and n.endswith('.so')]
               if not libs: raise SystemExit('Native game libraries missing')
-              contents=[z.read(n) for n in libs]
-              if not any(b'179.198.105.167' in b for b in contents):
+              if not any(b'179.198.105.167' in z.read(n) for n in libs):
                   raise SystemExit('Urbano server address not found in packaged native libraries')
-              if any(b'172.96.140.62' in b for b in contents):
+              if any(b'172.96.140.62' in z.read(n) for n in libs):
                   raise SystemExit('Old Imperio endpoint remains in native libraries')
-          resources=subprocess.check_output([os.environ['ANDROID_HOME']+'/build-tools/36.0.0/aapt','dump','resources',p],text=True,errors='replace')
-          for required in ['rio_city_main_bg','rio_city_loading_bg','capa_icon','nexion_logo']:
-              if required not in resources: raise SystemExit('Missing compiled APK resource: '+required)
-          print('APK ZIP, DEX bytecode, compiled branding resources and Urbano endpoint verified.')
+          print('APK ZIP, classes, backgrounds and native server endpoint verified.')
           PY
           test -s project/app/build/outputs/mapping/release/mapping.txt
           sha256sum dist/Rio-City-110-Test.apk | tee dist/SHA256SUMS.txt
