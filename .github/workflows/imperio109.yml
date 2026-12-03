@@ -113,7 +113,11 @@ jobs:
           text=rules.read_text(encoding='utf-8-sig')
           extra='''\n# Keep JNI entrypoint names, app bridge methods and reflected game classes stable.\n-keepclasseswithmembernames,includedescriptorclasses class * { native <methods>; }\n-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }\n-keep class com.nexion.online.** { *; }\n-keep class com.nexion.launcher.activity.** { *; }\n-keep class com.nvidia.devtech.** { *; }\n-keep class com.wardrumstudios.utils.** { *; }\n-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod\n'''
           if '-keepclasseswithmembernames,includedescriptorclasses class *' not in text:
-              rules.write_text(text+extra,encoding='utf-8')
+              text += extra
+          # This optional annotation is referenced only as a compile-time annotation by OkDownload.
+          if '-dontwarn edu.umd.cs.findbugs.annotations.**' not in text:
+              text += '\n-dontwarn edu.umd.cs.findbugs.annotations.**\n'
+          rules.write_text(text,encoding='utf-8')
           PY
       - name: Build release APK
         working-directory: project
