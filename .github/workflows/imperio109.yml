@@ -69,6 +69,21 @@ jobs:
           test -f project/app/src/main/AndroidManifest.xml
           grep -F 'com.imperio.city.migracao' project/app/build.gradle
           grep -F 'versionCode 109' project/app/build.gradle
+      - name: Set the requested Urbano server endpoint
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('project/app/src/main/cpp/samp/main.cpp')
+          s=p.read_text(encoding='utf-8-sig')
+          old='new CNetGame("172.96.140.62", 3958,'
+          new='new CNetGame("179.198.105.167", 7101,'
+          if s.count(old) != 1:
+              raise SystemExit('Expected original Imperio endpoint not found exactly once; refusing an unsafe partial replacement')
+          p.write_text(s.replace(old,new,1),encoding='utf-8')
+          if old in p.read_text() or new not in p.read_text():
+              raise SystemExit('Urbano endpoint verification failed')
+          print('Configured endpoint 179.198.105.167:7101')
+          PY
       - name: Enable release obfuscation and JNI-safe keep rules
         run: |
           python3 - <<'PY'
