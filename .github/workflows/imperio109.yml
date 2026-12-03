@@ -1,0 +1,134 @@
+name: Build Imperio Nexion Source 109 test APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/imperio109.yml'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout distribution repository
+        uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+      - name: Install source toolchain
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;26.2.11394342' 'cmake;3.22.1'
+      - name: Fetch and safely unpack source 109
+        run: |
+          python3 - <<'PY'
+          import html, os, re, urllib.request, zipfile
+          page = 'https://www.mediafire.com/file/yvch9418hvcypkb/IMPERIO_NEXION_SOURCE_109.zip/file'
+          req = urllib.request.Request(page, headers={'User-Agent': 'Mozilla/5.0 (compatible; build-agent)'})
+          with urllib.request.urlopen(req, timeout=60) as r:
+              body = r.read().decode('utf-8', 'replace')
+          match = re.search(r'href="(https://download[^" ]*IMPERIO_NEXION_SOURCE_109\.zip)"', body)
+          if not match:
+              raise SystemExit('MediaFire direct ZIP URL not found')
+          url = html.unescape(match.group(1))
+          req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (compatible; build-agent)'})
+          with urllib.request.urlopen(req, timeout=180) as r, open(os.environ['RUNNER_TEMP']+'/imperio109.zip','wb') as out:
+              while True:
+                  block = r.read(4*1024*1024)
+                  if not block: break
+                  out.write(block)
+          archive = os.environ['RUNNER_TEMP']+'/imperio109.zip'
+          with zipfile.ZipFile(archive) as z:
+              bad = z.testzip()
+              if bad: raise SystemExit('ZIP CRC error: '+bad)
+              os.makedirs('project', exist_ok=True)
+              for item in z.infolist():
+                  name = item.filename.replace('\\', '/')
+                  if name.startswith('/') or any(part == '..' for part in name.split('/')):
+                      raise SystemExit('Unsafe archive path')
+                  # Decompilation/reference material is not needed by the Gradle project.
+                  if name.startswith('referencias_importacao/'):
+                      continue
+                  dest = os.path.normpath(os.path.join('project', name))
+                  if not os.path.abspath(dest).startswith(os.path.abspath('project')+os.sep) and dest != 'project':
+                      raise SystemExit('Unsafe extraction path: '+name)
+                  if item.is_dir(): os.makedirs(dest, exist_ok=True)
+                  else:
+                      os.makedirs(os.path.dirname(dest), exist_ok=True)
+                      with z.open(item) as src, open(dest,'wb') as out:
+                          while True:
+                              block = src.read(4*1024*1024)
+                              if not block: break
+                              out.write(block)
+          PY
+          test -f project/LEIA_SOURCE_109.txt
+          test -f project/app/build.gradle
+          test -f project/app/src/main/AndroidManifest.xml
+          grep -F 'com.imperio.city.migracao' project/app/build.gradle
+          grep -F 'versionCode 109' project/app/build.gradle
+      - name: Enable release obfuscation and JNI-safe keep rules
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('project/app/build.gradle'); s=p.read_text(encoding='utf-8-sig')
+          old='''        release {
+                  debuggable false
+                  jniDebuggable false
+                  minifyEnabled false
+                  proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+              }'''
+          new='''        release {
+                  debuggable false
+                  jniDebuggable false
+                  minifyEnabled true
+                  proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+              }'''
+          if old not in s:
+              # tolerate source indentation differences, but only change the release block
+              import re
+              pat=r'(?s)(release\s*\{[^{}]*?minifyEnabled\s+)false'
+              s,n=re.subn(pat,r'\g<1>true',s,count=1)
+              if n != 1: raise SystemExit('Could not safely enable R8 only for release')
+          else: s=s.replace(old,new,1)
+          p.write_text(s,encoding='utf-8')
+          rules=Path('project/app/proguard-rules.pro')
+          text=rules.read_text(encoding='utf-8-sig')
+          extra='''\n# Keep JNI entrypoint names, app bridge methods and reflected game classes stable.\n-keepclasseswithmembernames,includedescriptorclasses class * { native <methods>; }\n-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }\n-keep class com.nexion.online.** { *; }\n-keep class com.nexion.launcher.activity.** { *; }\n-keep class com.nvidia.devtech.** { *; }\n-keep class com.wardrumstudios.utils.** { *; }\n-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod\n'''
+          if '-keepclasseswithmembernames,includedescriptorclasses class *' not in text:
+              rules.write_text(text+extra,encoding='utf-8')
+          PY
+      - name: Build release APK
+        working-directory: project
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace :app:assembleRelease
+      - name: Align, sign with an isolated test key, and validate package
+        id: package
+        run: |
+          set -euo pipefail
+          APK=$(find project/app/build/outputs/apk/release -type f -name '*.apk' | head -n 1)
+          test -s "$APK"
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/aapt" dump badging "$APK" | grep -F "package: name='com.imperio.city.migracao' versionCode='109' versionName='migracao_agrupada_109'"
+          mkdir -p dist "$RUNNER_TEMP/imperio-sign"
+          PASS=$(openssl rand -hex 24)
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/imperio-sign/test.jks" -storetype JKS -storepass "$PASS" -keypass "$PASS" -alias imperio109test -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Imperio Source 109 Test,O=Kaizin Test,C=BR'
+          "$BT/zipalign" -p -f 4 "$APK" "$RUNNER_TEMP/imperio-sign/aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/imperio-sign/test.jks" --ks-key-alias imperio109test --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out dist/Imperio-Nexion-109-Test.apk "$RUNNER_TEMP/imperio-sign/aligned.apk"
+          "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 26 dist/Imperio-Nexion-109-Test.apk | tee "$RUNNER_TEMP/imperio-sign/verify.txt"
+          grep -F 'Verified using v2 scheme (APK Signature Scheme v2): true' "$RUNNER_TEMP/imperio-sign/verify.txt"
+          "$BT/zipalign" -c -v 4 dist/Imperio-Nexion-109-Test.apk
+          sha256sum dist/Imperio-Nexion-109-Test.apk | tee dist/SHA256SUMS.txt
+          echo "apk=dist/Imperio-Nexion-109-Test.apk" >> "$GITHUB_OUTPUT"
+          rm -rf "$RUNNER_TEMP/imperio-sign"
+      - name: Publish shareable isolated test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="imperio-source109-test-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" dist/Imperio-Nexion-109-Test.apk dist/SHA256SUMS.txt \
+            --prerelease --title "Imperio Nexion 109 — APK de teste ${GITHUB_RUN_NUMBER}" \
+            --notes 'Build isolada da source Nexion 109, versão de teste. Pacote com.imperio.city.migracao; não substitui o app de produção. APK release assinado com chave temporária desta build (não é chave de produção e não garante atualização por cima de outra instalação). R8 aplicado para dificultar leitura casual do código; isso não impede engenharia reversa nem extração de assets. A própria source identifica a migração como parcial e sem validação integral; conferir funcionalidades no aparelho antes de uso. A chave privada da aplicação não está incluída.'
