@@ -1,4 +1,4 @@
-name: Build Imperio Nexion Source 109 test APK
+name: Build Rio City app test APK
 on:
   workflow_dispatch:
   push:
@@ -84,6 +84,58 @@ jobs:
               raise SystemExit('Urbano endpoint verification failed')
           print('Configured endpoint 179.198.105.167:7101')
           PY
+      - name: Apply Rio City artwork, app name, and version 110
+        run: |
+          set -euo pipefail
+          RES=project/app/src/main/res
+          cp branding/rio_city_main_bg.jpg "$RES/drawable-nodpi/rio_city_main_bg.jpg"
+          cp branding/rio_city_loading_bg.jpg "$RES/drawable-nodpi/rio_city_loading_bg.jpg"
+          cp branding/rio_city_logo.png "$RES/drawable-nodpi/rio_city_logo.png"
+          cp branding/rio_city_logo.png "$RES/drawable/nexion_logo.png"
+          cp branding/rio_city_icon.png "$RES/drawable-nodpi/capa_icon.png"
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            cp "branding/ic_launcher_${density}.png" "$RES/mipmap-${density}/ic_launcher.png"
+            cp "branding/ic_launcher_${density}.png" "$RES/mipmap-${density}/ic_launcher_round.png"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path('project/app/src/main')
+          changes={
+            root/'res/layout/activity_main.xml':('@drawable/telainicial','@drawable/rio_city_main_bg'),
+            root/'res/layout/loadingscreen.xml':('@drawable/loading_bg','@drawable/rio_city_loading_bg'),
+            root/'res/drawable/launcher_loading_background.xml':('@drawable/background_main','@drawable/rio_city_main_bg'),
+          }
+          for p,(old,new) in changes.items():
+              s=p.read_text(encoding='utf-8')
+              if s.count(old)!=1: raise SystemExit(f'Expected one branding reference {old} in {p}')
+              p.write_text(s.replace(old,new,1),encoding='utf-8')
+          p=root/'res/values/strings.xml';s=p.read_text(encoding='utf-8')
+          old='<string name="app_name">IMPÉRIO Migração (TESTE)</string>'
+          if s.count(old)!=1: raise SystemExit('Expected old test app label exactly once')
+          p.write_text(s.replace(old,'<string name="app_name">Rio City</string>',1),encoding='utf-8')
+          p=Path('project/app/build.gradle');s=p.read_text(encoding='utf-8-sig')
+          if s.count('versionCode 109')!=1: raise SystemExit('Expected source versionCode 109 exactly once')
+          if s.count('versionName "migracao_agrupada_109"')!=1: raise SystemExit('Expected source versionName exactly once')
+          s=s.replace('versionCode 109','versionCode 110',1).replace('versionName "migracao_agrupada_109"','versionName "rio_city_110_test"',1)
+          p.write_text(s,encoding='utf-8')
+          # Replace only user-visible brand text; keep Java/JNI package names and protocol identifiers intact.
+          branded=[root/'res/layout/icorig_hud.xml',root/'java/imperio/hud/HudImperioView.java']
+          branded += list((root/'assets/bcui').rglob('*.html')) if (root/'assets/bcui').exists() else []
+          branded += list((root/'assets/bc_lancador').rglob('*.html')) if (root/'assets/bc_lancador').exists() else []
+          total=0
+          for p in branded:
+              if not p.exists(): continue
+              try: text=p.read_text(encoding='utf-8')
+              except UnicodeDecodeError: continue
+              updated=text.replace('IMPÉRIO CITY','RIO CITY').replace('Império City','Rio City').replace('IMPERIO CITY','RIO CITY')
+              if updated!=text:
+                  p.write_text(updated,encoding='utf-8');total+=text.count('IMPÉRIO CITY')+text.count('Império City')+text.count('IMPERIO CITY')
+          if total<1: raise SystemExit('No visible old city branding was replaced')
+          print(f'Updated {total} visible brand labels; package and JNI identifiers retained.')
+          PY
+          grep -F 'Rio City' "$RES/values/strings.xml"
+          grep -F 'rio_city_110_test' project/app/build.gradle
       - name: Enable release obfuscation and JNI-safe keep rules
         run: |
           python3 - <<'PY'
@@ -131,23 +183,41 @@ jobs:
           APK=$(find project/app/build/outputs/apk/release -type f -name '*.apk' | head -n 1)
           test -s "$APK"
           BT="$ANDROID_HOME/build-tools/36.0.0"
-          "$BT/aapt" dump badging "$APK" | grep -F "package: name='com.imperio.city.migracao' versionCode='109' versionName='migracao_agrupada_109'"
+          "$BT/aapt" dump badging "$APK" | grep -F "package: name='com.imperio.city.migracao' versionCode='110' versionName='rio_city_110_test'"
+          "$BT/aapt" dump badging "$APK" | grep -F "application-label:'Rio City'"
           mkdir -p dist "$RUNNER_TEMP/imperio-sign"
           PASS=$(openssl rand -hex 24)
           keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/imperio-sign/test.jks" -storetype JKS -storepass "$PASS" -keypass "$PASS" -alias imperio109test -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Imperio Source 109 Test,O=Kaizin Test,C=BR'
           "$BT/zipalign" -p -f 4 "$APK" "$RUNNER_TEMP/imperio-sign/aligned.apk"
-          "$BT/apksigner" sign --ks "$RUNNER_TEMP/imperio-sign/test.jks" --ks-key-alias imperio109test --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out dist/Imperio-Nexion-109-Test.apk "$RUNNER_TEMP/imperio-sign/aligned.apk"
-          "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 26 dist/Imperio-Nexion-109-Test.apk | tee "$RUNNER_TEMP/imperio-sign/verify.txt"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/imperio-sign/test.jks" --ks-key-alias imperio109test --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out dist/Rio-City-110-Test.apk "$RUNNER_TEMP/imperio-sign/aligned.apk"
+          "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 26 dist/Rio-City-110-Test.apk | tee "$RUNNER_TEMP/imperio-sign/verify.txt"
           grep -F 'Verified using v2 scheme (APK Signature Scheme v2): true' "$RUNNER_TEMP/imperio-sign/verify.txt"
-          "$BT/zipalign" -c -v 4 dist/Imperio-Nexion-109-Test.apk
-          sha256sum dist/Imperio-Nexion-109-Test.apk | tee dist/SHA256SUMS.txt
-          echo "apk=dist/Imperio-Nexion-109-Test.apk" >> "$GITHUB_OUTPUT"
+          "$BT/zipalign" -c -v 4 dist/Rio-City-110-Test.apk
+          python3 - <<'PY'
+          import zipfile
+          p='dist/Rio-City-110-Test.apk'
+          with zipfile.ZipFile(p) as z:
+              if z.testzip(): raise SystemExit('APK ZIP integrity failed')
+              names=z.namelist()
+              for required in ['classes.dex','rio_city_main_bg.jpg','rio_city_loading_bg.jpg','capa_icon.png','nexion_logo.png']:
+                  if not any(n.endswith('/'+required) for n in names): raise SystemExit('Missing APK resource: '+required)
+              libs=[n for n in names if n.startswith('lib/') and n.endswith('.so')]
+              if not libs: raise SystemExit('Native game libraries missing')
+              if not any(b'179.198.105.167' in z.read(n) for n in libs):
+                  raise SystemExit('Urbano server address not found in packaged native libraries')
+              if any(b'172.96.140.62' in z.read(n) for n in libs):
+                  raise SystemExit('Old Imperio endpoint remains in native libraries')
+          print('APK ZIP, classes, backgrounds and native server endpoint verified.')
+          PY
+          test -s project/app/build/outputs/mapping/release/mapping.txt
+          sha256sum dist/Rio-City-110-Test.apk | tee dist/SHA256SUMS.txt
+          echo "apk=dist/Rio-City-110-Test.apk" >> "$GITHUB_OUTPUT"
           rm -rf "$RUNNER_TEMP/imperio-sign"
       - name: Publish shareable isolated test release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="imperio-source109-test-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" dist/Imperio-Nexion-109-Test.apk dist/SHA256SUMS.txt \
-            --prerelease --title "Imperio Nexion 109 — APK de teste ${GITHUB_RUN_NUMBER}" \
-            --notes 'Build isolada da source Nexion 109, versão de teste. Pacote com.imperio.city.migracao; não substitui o app de produção. APK release assinado com chave temporária desta build (não é chave de produção e não garante atualização por cima de outra instalação). R8 aplicado para dificultar leitura casual do código; isso não impede engenharia reversa nem extração de assets. A própria source identifica a migração como parcial e sem validação integral; conferir funcionalidades no aparelho antes de uso. A chave privada da aplicação não está incluída.'
+          TAG="riocity-110-test-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" dist/Rio-City-110-Test.apk dist/SHA256SUMS.txt \
+            --prerelease --title "Rio City 110 — APK de teste ${GITHUB_RUN_NUMBER}" \
+            --notes 'Build visual da source Nexion 109, com app identificado como Rio City, logo e fundos enviados pelo usuário, além do endpoint Urbano 179.198.105.167:7101. Pacote isolado com.imperio.city.migracao; não substitui o app de produção. Assinatura temporária desta build: não atualiza sobre uma instalação com outra assinatura. R8 reduz leitura casual, mas não impedem engenharia reversa nem extração dos arquivos/recursos. A source original indica migração parcial; compilação e validações automatizadas não equivalem a teste funcional em aparelho. Chave de produção não veio na source.'
