@@ -58,6 +58,23 @@ jobs:
         run: python3 branding/apply_sunrise_hud_2017.py project
       - name: Apply approved SunRise 2.0.18 HUD reference revision
         run: python3 branding/apply_sunrise_hud_2018.py project
+      - name: Unpack approved SunRise 2.0.19 client bridge patch
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('branding/sunrise-2.0.19-client-bridge-source.zip') as z:
+              z.extractall('branding/sunrise-2.0.19-client-bridge')
+          PY
+      - name: Add real in-game settings and player list bridge
+        run: python3 branding/sunrise-2.0.19-client-bridge/map-settings/apply_map_settings.py project
+      - name: Verify settings/TAB patch before further client changes
+        run: python3 branding/sunrise-2.0.19-client-bridge/map-settings/tests/verify_map_settings.py project
+      - name: Apply approved SunRise logo, loading art, launcher zoom and HUD patch
+        run: python3 branding/sunrise-2.0.19-client-bridge/visuals/apply_visuals.py project
+      - name: Connect SunRise action menu and real GM inventory commands
+        run: python3 branding/sunrise-2.0.19-client-bridge/inventory-bridge/apply_inventory_bridge.py project
+      - name: Verify SunRise 2.0.19 client bridge
+        run: python3 branding/sunrise-2.0.19-client-bridge/inventory-bridge/tests/test_inventory_bridge.py project
       - name: Resolve merged backup attribute
         run: |
           python3 - <<'PY'
@@ -224,7 +241,7 @@ jobs:
         run: |
           APK=$(find project/app/build/outputs/apk -type f -name '*.apk' | head -n 1)
           test -n "$APK" && test -s "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2018' versionName='2.0.18-beta'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2019' versionName='2.0.19-beta'"
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Verify persistent UrbanoRP signing certificate
@@ -234,7 +251,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SunRise-signed-2.0.18
+          name: SunRise-signed-2.0.19
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 30
@@ -242,5 +259,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="sunrise-2.0.18-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "SunRise 2.0.18 beta ${GITHUB_RUN_NUMBER}" --notes 'SunRise 2.0.18 beta: HUD conforme à nova referência. Indicadores circulares de vida/colete e comida marcada como sem valor disponível ficam na coluna ao lado do minimapa; estrelas reais do nível de procurado passam para o antigo local do MENU, que foi removido. Adicionado quadrado visual no canto superior direito sem função inventada. Chat movido mais para o centro com seta compacta acima dele. Removidos os controles virtuais para futura interação por aproximação. Painel antigo fica transparente, com design novo para o dinheiro real acima do punho, cujo ícone foi ampliado. Mantém com.urbanorp.city, assinatura permanente, mapa e cache separado para atualizar por cima. CI verifica compilação, manifesto, versão, alinhamento e assinatura; aparência e runtime ainda precisam de teste no aparelho.'
+          TAG="sunrise-2.0.19-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "SunRise 2.0.19 beta ${GITHUB_RUN_NUMBER}" --notes 'SunRise 2.0.19 beta: inventário inicial em sessão integrado ao cliente SunRise. Menu rápido expõe apenas inventário, jogadores reais e configurações que têm suporte no cliente. Inventário usa IDs numéricos temporários e comandos /inv, /invsplit, /invdar e /invdescartar; a resposta de itens aparece no chat e dados zeram ao desconectar. Não há catálogo nem efeitos de uso; não instalar sem a GM correspondente, que permanece protótipo isolado. Inclui configurações reais limitadas, lista online, logo/fundo novos, zoom bloqueado e ajustes HUD. Mantém pacote, assinatura permanente e cache separado. Build/assinatura validados pelo CI; runtime e aparelho ainda precisam teste. Indicadores circulares de vida/colete e comida marcada como sem valor disponível ficam na coluna ao lado do minimapa; estrelas reais do nível de procurado passam para o antigo local do MENU, que foi removido. Adicionado quadrado visual no canto superior direito sem função inventada. Chat movido mais para o centro com seta compacta acima dele. Removidos os controles virtuais para futura interação por aproximação. Painel antigo fica transparente, com design novo para o dinheiro real acima do punho, cujo ícone foi ampliado. Mantém com.urbanorp.city, assinatura permanente, mapa e cache separado para atualizar por cima. CI verifica compilação, manifesto, versão, alinhamento e assinatura; aparência e runtime ainda precisam de teste no aparelho.'
