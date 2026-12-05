@@ -164,7 +164,7 @@ jobs:
           p=Path('project/app/build.gradle')
           text=p.read_text()
           text,n1=re.subn(r"(?m)^(\s*versionCode\s+)\d+", r"\g<1>2021", text, count=1)
-          text,n2=re.subn(r"(?m)^([ \t]*versionName[ \t]+)[\"'][^\"']+[\"']", r"\g<1>\"2.0.21\"", text, count=1)
+          text,n2=re.subn(r"(?m)^([ \t]*versionName[ \t]+)[\"\'][^\"\']+[\"\']", r'\g<1>"2.0.21"', text, count=1)
           if n1 != 1 or n2 != 1:
               raise SystemExit(f'Expected one app versionCode/versionName, got {n1}/{n2}')
           p.write_text(text)
