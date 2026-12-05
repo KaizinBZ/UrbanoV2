@@ -268,6 +268,7 @@ jobs:
         run: |
           APK=$(find project/app/build/outputs/apk -type f -name '*.apk' | head -n 1)
           test -n "$APK" && test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 "$APK"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2021' versionName='2.0.21-beta'"
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
