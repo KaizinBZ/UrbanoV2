@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import re, sys
+root=Path(sys.argv[1]).resolve()
+
+def replace(path, old, new, count=0):
+ p=root/path; s=p.read_text(encoding='utf-8');
+ if old not in s: raise SystemExit(f'Expected source text missing in {path}: {old[:80]!r}')
+ s=s.replace(old,new,count); p.write_text(s,encoding='utf-8')
+
+# Dedicated package identity while preserving Java namespace/JNI symbols from upstream source.
+replace('app/build.gradle', 'applicationId "com.nexion.online"', 'applicationId "com.kaizinbz.fivemcachetest"')
+replace('app/build.gradle', "    id 'com.google.gms.google-services'\n", '')
+replace('app/build.gradle', "    id 'com.google.firebase.crashlytics'\n", '')
+replace('app/build.gradle', "            firebaseCrashlytics {\n                nativeSymbolUploadEnabled true\n                strippedNativeLibsDir 'build/intermediates/stripped_native_libs/release/out/lib'\n                unstrippedNativeLibsDir 'build/intermediates/merged_native_libs/release/out/lib'\n            }\n", '')
+for line in ["        classpath 'com.google.gms:google-services:4.3.15'\n", "        classpath 'com.google.firebase:firebase-crashlytics-gradle:2.2.0'\n"]:
+ replace('build.gradle',line,'')
+for line in ["    implementation 'com.google.firebase:firebase-analytics:21.3.0'\n", "    implementation 'com.google.firebase:firebase-crashlytics-ndk:18.4.3'\n", "    implementation platform('com.google.firebase:firebase-bom:32.3.1')\n", "    implementation 'com.google.firebase:firebase-messaging:23.2.1'\n", "    implementation 'com.google.firebase:firebase-auth'\n"]:
+ replace('app/build.gradle',line,'')
+# Ensure source-specific signing material/config is not used or shipped.
+(root/'app/keys/keystore').unlink(missing_ok=True)
+(root/'app/google-services.json').unlink(missing_ok=True)
+# App-facing label and remote cache URL, no third-party Nexion endpoints.
+replace('app/src/main/res/values/strings.xml','<string name="app_name">Nexion Online</string>','<string name="app_name">FiveM Cache Test</string>')
+# Source installer checks a nonexistent downloand/ directory; validate actual cache root members.
+install='app/src/main/java/com/lurion/launcher/activity/InstallActivity.java'
+replace(install, '                File extractedDir = new File(Api.GAME_INSTALL_PATH);\n                if (!extractedDir.exists() || !extractedDir.isDirectory()) {\n                    throw new Exception("Os arquivos não foram extraídos corretamente");\n                }', '                File gtaData = new File(Api.GAME_CACHE_PATH, "files/DATA/gta.dat");\n                File textureList = new File(Api.GAME_CACHE_PATH, "files/texdb/imglistv2.dat");\n                if (!gtaData.isFile() || gtaData.length() == 0 || !textureList.isFile() || textureList.length() == 0) {\n                    throw new Exception("Cache FiveM incompleto ou inválido");\n                }')
+api='app/src/main/java/com/lurion/launcher/api/Api.java'
+s=(root/api).read_text(encoding='utf-8')
+s=re.sub(r'    private static final String BASE_URL = .*?;\n    private static final String DATA_TEST_URL = .*?;\n', '    private static final String BASE_URL = "https://127.0.0.1";\n    private static final String DATA_TEST_URL = BASE_URL;\n', s)
+s=re.sub(r'    public static final String GAME_CACHE_ZIP =\s*.*?;\n', '    public static final String GAME_CACHE_ZIP = "https://www.dropbox.com/scl/fi/gqsqyvwnl684x4zx8flqc/files.zip?rlkey=0wuibfcuy79klqoxlqyu9vvds&st=z98spfh0&dl=1";\n', s, flags=re.S)
+s=s.replace('/Android/data/com.nexion.online/files','/Android/data/com.kaizinbz.fivemcachetest/files')
+s=s.replace('https://t.me/priderussiacrmp','https://example.invalid').replace('https://vk.com/priderussiacrmp','https://example.invalid').replace('https://discord.gg/gkuGnj7Ssc','https://example.invalid').replace('https://www.instagram.com/nexion.online?igsh=MTI3MjVjcDIxOHJtNA==','https://example.invalid').replace('https://www.youtube.com/@nexiononline.oficial','https://example.invalid')
+s=s.replace('https://updates.nexionoficial.online/launcher_update.json','https://127.0.0.1/disabled.json')
+(root/api).write_text(s,encoding='utf-8')
+# Redirect default native connection and settings to the user-authorized test destination.
+p=root/'app/src/main/cpp/samp/main.cpp'; s=p.read_text(); s=s.replace('"132.243.253.240", 2467','"179.198.105.167", 7101')
+# Remove external Crashlytics telemetry calls (header is an inert local declaration only).
+s=re.sub(r'firebase::crashlytics::(?:SetUserId|Initialize|SetCustomKey|Log)\s*\([^;]*\);','',s,flags=re.S); p.write_text(s)
+p=root/'app/src/main/cpp/samp/settings.cpp'; s=p.read_text().replace('132.243.253.240','179.198.105.167').replace('2467','7101'); p.write_text(s)
+# Hard-coded native external-storage paths follow this independently installable app id.
+for rel in ['app/src/main/cpp/samp/main.h','app/src/main/cpp/samp/game/hooks.cpp']:
+ p=root/rel; p.write_text(p.read_text().replace('com.nexion.online','com.kaizinbz.fivemcachetest'))
+# Avoid Firebase init/analytics in app lifecycle, retain empty Application subclass.
+p=root/'app/src/main/java/com/lurion/launcher/util/MyApplication.java'
+p.write_text('package com.nexion.launcher.util;\n\npublic class MyApplication extends android.app.Application {\n    @Override public void onCreate() { super.onCreate(); }\n}\n')
+p=root/'app/src/main/java/com/lurion/rp/SAMP.java'; s=p.read_text(); s=re.sub(r'import com\.google\.firebase\.crashlytics\.FirebaseCrashlytics;\n','',s); s=re.sub(r'\s*FirebaseCrashlytics\.getInstance\(\)\.setCrashlyticsCollectionEnabled\(false\);','',s); p.write_text(s)
+# Cache ZIP has a single files/ top-level directory; native game storage expects its contents at the app files root.
+replace('app/src/main/java/com/lurion/launcher/activity/InstallActivity.java', '                String entryName = entry.getName();', '                String entryName = entry.getName();\n                if (entryName.equals("files/")) continue;\n                if (entryName.startsWith("files/")) entryName = entryName.substring(6);')
+# The cache archive contains files/DATA/gta.dat and files/texdb/imglistv2.dat; do not trust a bypass flag.
+p=root/'app/src/main/java/com/lurion/launcher/activity/MainActivity.java'; s=p.read_text(); start=s.index('    private boolean IsGameInstalled() {'); end=s.index('\n    private boolean checkFteamFile',start)
+impl='''    private boolean IsGameInstalled() {\n        File gtaData = new File(Api.GAME_CACHE_PATH, "DATA/gta.dat");\n        File textureList = new File(Api.GAME_TEXDB_PATH, "imglistv2.dat");\n        return gtaData.isFile() && gtaData.length() > 0 &&\n                textureList.isFile() && textureList.length() > 0;\n    }\n'''
+s=s[:start]+impl+s[end:]; p.write_text(s)
+# Keep Java namespace and Android component/JNI names as upstream; package ID alone is distinct.
+# The APK is generated unsigned, outside any signing secret scope.
+print('prepared',root)

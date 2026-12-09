@@ -1,0 +1,108 @@
+name: FiveM Cache Test APK
+
+on:
+  push:
+    branches:
+      - fivem-cache-test
+    paths:
+      - '.github/workflows/fivem-cache-test.yml'
+      - 'fivem-cache-test/**'
+permissions:
+  contents: read
+concurrency:
+  group: fivem-cache-test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fivem-cache-test
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Download and verify upstream source
+        working-directory: repo/fivem-cache-test
+        run: |
+          python3 - <<'PY'
+          import hashlib, requests
+          from bs4 import BeautifulSoup
+          page=requests.get('https://www.mediafire.com/file/ee53gmld8emk6e3/source_fivem.zip/file',timeout=60)
+          page.raise_for_status()
+          anchor=BeautifulSoup(page.text,'html.parser').find(id='downloadButton')
+          if not anchor or 'download' not in anchor.get('href',''):
+              raise SystemExit('MediaFire source download anchor unavailable')
+          r=requests.get(anchor['href'],stream=True,timeout=120)
+          r.raise_for_status()
+          h=hashlib.sha256()
+          with open('/tmp/source_fivem.zip','wb') as f:
+              for chunk in r.iter_content(1024*1024):
+                  if chunk: h.update(chunk); f.write(chunk)
+          expected='68ec6b597d1dc4f9f09768faaa644510df69bd2a62ce0657f8934668367bfa47'
+          if h.hexdigest()!=expected: raise SystemExit('Source archive checksum mismatch')
+          PY
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('/tmp/source_fivem.zip') as z: z.extractall('source')
+          PY
+          rm -f source/app/keys/keystore source/app/google-services.json
+          python3 prepare.py source
+      - name: Build unsigned APK (no secrets in this job)
+        working-directory: repo/fivem-cache-test/source
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace :app:assembleRelease
+      - name: Verify unsigned package identity and upload artifact
+        working-directory: repo/fivem-cache-test/source
+        run: |
+          APK=app/build/outputs/apk/release/app-release-unsigned.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.kaizinbz.fivemcachetest'"
+          mkdir -p /tmp/fivem-unsigned
+          cp "$APK" /tmp/fivem-unsigned/FiveM-Cache-Test-unsigned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fivem-cache-test-unsigned
+          path: /tmp/fivem-unsigned/FiveM-Cache-Test-unsigned.apk
+          retention-days: 7
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: fivem-cache-test-unsigned
+          path: /tmp/fivem
+      - name: Sign and verify using dedicated test key
+        env:
+          FIVEM_TEST_KEYSTORE_BASE64: ${{ secrets.FIVEM_TEST_KEYSTORE_BASE64 }}
+          FIVEM_TEST_KEYSTORE_PASSWORD: ${{ secrets.FIVEM_TEST_KEYSTORE_PASSWORD }}
+          FIVEM_TEST_KEY_ALIAS: ${{ secrets.FIVEM_TEST_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          test -n "$FIVEM_TEST_KEYSTORE_BASE64"
+          test -n "$FIVEM_TEST_KEYSTORE_PASSWORD"
+          test -n "$FIVEM_TEST_KEY_ALIAS"
+          printf '%s' "$FIVEM_TEST_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/fivem-test.jks"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            --ks "$RUNNER_TEMP/fivem-test.jks" \
+            --ks-key-alias "$FIVEM_TEST_KEY_ALIAS" \
+            --ks-pass env:FIVEM_TEST_KEYSTORE_PASSWORD \
+            --key-pass env:FIVEM_TEST_KEYSTORE_PASSWORD \
+            --out "$RUNNER_TEMP/FiveM-Cache-Test.apk" \
+            /tmp/fivem/FiveM-Cache-Test-unsigned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/FiveM-Cache-Test.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RUNNER_TEMP/FiveM-Cache-Test.apk" | grep -F "package: name='com.kaizinbz.fivemcachetest'"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FiveM-Cache-Test-APK
+          path: ${{ runner.temp }}/FiveM-Cache-Test.apk
+          retention-days: 30
