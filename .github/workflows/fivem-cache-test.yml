@@ -44,6 +44,7 @@ jobs:
       - name: Download and verify upstream source
         working-directory: repo/fivem-cache-test
         run: |
+          python3 -m pip install --user requests beautifulsoup4
           python3 - <<'PY'
           import hashlib, requests
           from bs4 import BeautifulSoup
