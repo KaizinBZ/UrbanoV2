@@ -69,24 +69,13 @@ jobs:
           rm -f source/app/keys/keystore source/app/google-services.json
           python3 prepare.py source
           sed -i 's/playerTabList.h/playertablist.h/g' source/app/src/main/cpp/samp/gui/gui.h
+          sed -i 's/#include "RGBA.h"/#include "rgba.h"/' source/app/src/main/cpp/samp/game/rgba.cpp
       - name: Build unsigned APK (no secrets in this job)
         working-directory: repo/fivem-cache-test/source
         run: |
-          cat > /tmp/fivem-init.gradle <<'GRADLE'
-          allprojects {
-              buildscript.repositories {
-                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
-                  maven { url 'https://repo1.maven.org/maven2/' }
-              }
-              repositories {
-                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
-                  maven { url 'https://repo1.maven.org/maven2/' }
-              }
-          }
-          GRADLE
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace --init-script /tmp/fivem-init.gradle :app:assembleRelease
+          ./gradlew --no-daemon --stacktrace :app:assembleRelease
       - name: Verify unsigned package identity and upload artifact
         working-directory: repo/fivem-cache-test/source
         run: |
