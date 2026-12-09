@@ -10,13 +10,37 @@ def replace(path, old, new, count=0):
 
 # Dedicated package identity while preserving Java namespace/JNI symbols from upstream source.
 replace('app/build.gradle', 'applicationId "com.nexion.online"', 'applicationId "com.kaizinbz.fivemcachetest"')
-replace('app/build.gradle', "    id 'com.google.gms.google-services'\n", '')
-replace('app/build.gradle', "    id 'com.google.firebase.crashlytics'\n", '')
-replace('app/build.gradle', "            firebaseCrashlytics {\n                nativeSymbolUploadEnabled true\n                strippedNativeLibsDir 'build/intermediates/stripped_native_libs/release/out/lib'\n                unstrippedNativeLibsDir 'build/intermediates/merged_native_libs/release/out/lib'\n            }\n", '')
-for line in ["        classpath 'com.google.gms:google-services:4.3.15'\n", "        classpath 'com.google.firebase:firebase-crashlytics-gradle:2.2.0'\n"]:
- replace('build.gradle',line,'')
-for line in ["    implementation 'com.google.firebase:firebase-analytics:21.3.0'\n", "    implementation 'com.google.firebase:firebase-crashlytics-ndk:18.4.3'\n", "    implementation platform('com.google.firebase:firebase-bom:32.3.1')\n", "    implementation 'com.google.firebase:firebase-messaging:23.2.1'\n", "    implementation 'com.google.firebase:firebase-auth'\n"]:
- replace('app/build.gradle',line,'')
+# Remove optional Firebase/Google Services integration from all Gradle files. Source
+# revisions vary in quote style and whitespace; avoid relying on exact snippets.
+def strip_optional_google_plugins():
+    for rel in ('app/build.gradle', 'build.gradle', 'settings.gradle', 'settings.gradle.kts'):
+        p = root / rel
+        if not p.is_file():
+            continue
+        text = p.read_text(encoding='utf-8')
+        text = re.sub(r'(?m)^\s*id\s*\(?\s*[\'\"]com\.google\.(?:gms\.google-services|firebase\.crashlytics)[\'\"][^\n]*\n', '', text)
+        text = re.sub(r'(?m)^\s*apply\s+plugin\s*:\s*[\'\"]com\.google\.(?:gms\.google-services|firebase\.crashlytics)[\'\"][^\n]*\n?', '', text)
+        text = re.sub(r'(?m)^\s*classpath\s*\(?\s*[\'\"]com\.google\.(?:gms:google-services|firebase:firebase-crashlytics-gradle)[^\'\"]*[\'\"][^\n]*\n?', '', text)
+        text = re.sub(r'(?m)^\s*(?:implementation|api|compileOnly|runtimeOnly)\s*\(?\s*(?:platform\s*\(\s*)?[\'\"]com\.google\.firebase:[^\'\"]+[\'\"]\s*\)?[^\n]*\n?', '', text)
+        m = re.search(r'(?m)^\s*(?:firebaseCrashlytics|fabricCrashlytics)\s*\{', text)
+        if m:
+            opening = text.find('{', m.start()); depth = 0; closing = None
+            for i in range(opening, len(text)):
+                if text[i] == '{': depth += 1
+                elif text[i] == '}':
+                    depth -= 1
+                    if depth == 0:
+                        closing = i + 1; break
+            if closing is not None:
+                text = text[:m.start()] + text[closing:]
+        p.write_text(text, encoding='utf-8')
+    for rel in ('app/build.gradle', 'build.gradle', 'settings.gradle', 'settings.gradle.kts'):
+        p = root / rel
+        if p.is_file():
+            t = p.read_text(encoding='utf-8')
+            if re.search(r'(?m)^\s*(?:id\s*\(?|apply\s+plugin\s*:|classpath\s*\(?)\s*[\'\"]com\.google\.(?:gms\.google-services|firebase\.crashlytics|gms:google-services|firebase:firebase-crashlytics-gradle)', t):
+                raise SystemExit(f'Google/Firebase plugin remained in {rel}')
+strip_optional_google_plugins()
 # Ensure source-specific signing material/config is not used or shipped.
 (root/'app/keys/keystore').unlink(missing_ok=True)
 (root/'app/google-services.json').unlink(missing_ok=True)
