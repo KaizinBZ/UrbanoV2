@@ -1,6 +1,7 @@
 name: FiveM Cache Test APK
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - fivem-cache-test
