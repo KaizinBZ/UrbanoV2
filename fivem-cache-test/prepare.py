@@ -9,7 +9,12 @@ def replace(path, old, new, count=0):
  s=s.replace(old,new,count); p.write_text(s,encoding='utf-8')
 
 # Dedicated package identity while preserving Java namespace/JNI symbols from upstream source.
-replace('app/build.gradle', 'applicationId "com.nexion.online"', 'applicationId "com.kaizinbz.fivemcachetest"')
+# Dedicated package identity; upstream Gradle source varies in quote style.
+app_gradle = root/'app/build.gradle'
+app_text = app_gradle.read_text(encoding='utf-8')
+app_text, n = re.subn(r'applicationId\s+[\"\']com\.nexion\.online[\"\']', 'applicationId "com.kaizinbz.fivemcachetest"', app_text)
+if n != 1: raise SystemExit(f'Expected one source applicationId, found {n}')
+app_gradle.write_text(app_text, encoding='utf-8')
 # Remove optional Firebase/Google Services integration from all Gradle files. Source
 # revisions vary in quote style and whitespace; avoid relying on exact snippets.
 def strip_optional_google_plugins():
