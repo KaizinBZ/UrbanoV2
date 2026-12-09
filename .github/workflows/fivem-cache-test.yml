@@ -9,7 +9,7 @@ on:
       - '.github/workflows/fivem-cache-test.yml'
       - 'fivem-cache-test/**'
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: fivem-cache-test-${{ github.ref }}
   cancel-in-progress: true
@@ -133,3 +133,14 @@ jobs:
           name: FiveM-Cache-Test-APK
           path: ${{ runner.temp }}/FiveM-Cache-Test.apk
           retention-days: 30
+
+      - name: Publish verified APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tag_name: fivem-cache-test-${{ github.run_number }}
+          name: FiveM Cache Test ${{ github.run_number }}
+          draft: false
+          prerelease: true
+          files: ${{ runner.temp }}/FiveM-Cache-Test.apk
+          fail_on_unmatched_files: true
