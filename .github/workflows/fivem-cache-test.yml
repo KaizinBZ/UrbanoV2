@@ -27,6 +27,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
+      - name: Install pinned Android SDK build tools and NDK
+        run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0' 'ndk;26.2.11394342'
       - name: Download and verify upstream source
         working-directory: repo/fivem-cache-test
         run: |
