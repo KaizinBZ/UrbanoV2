@@ -26,9 +26,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - name: Install pinned Android SDK build tools and NDK
-        run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0' 'ndk;26.2.11394342'
+      - name: Configure hosted Android SDK and install pinned components
+        run: |
+          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+          echo "/usr/local/lib/android/sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "/usr/local/lib/android/sdk/cmdline-tools/16.0/bin" >> "$GITHUB_PATH"
+          SDKMANAGER=/usr/local/lib/android/sdk/cmdline-tools/16.0/bin/sdkmanager
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" 'platforms;android-36' 'build-tools;35.0.0' 'ndk;26.2.11394342' 'cmake;3.22.1'
       - name: Download and verify upstream source
         working-directory: repo/fivem-cache-test
         run: |
