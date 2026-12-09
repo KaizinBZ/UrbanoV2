@@ -71,6 +71,7 @@ jobs:
       - name: Build unsigned APK (no secrets in this job)
         working-directory: repo/fivem-cache-test/source
         run: |
+          sed -i 's/\r$//' gradlew
           chmod +x gradlew
           ./gradlew --no-daemon --stacktrace :app:assembleRelease
       - name: Verify unsigned package identity and upload artifact
