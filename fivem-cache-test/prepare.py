@@ -94,9 +94,9 @@ if re.search(r'sprintf\(path, \"%sSAMP/', hooks_text): raise SystemExit('Obsolet
 # Bump only the test app version; package id and signing configuration remain unchanged.
 gradle = root/'app/build.gradle'
 gradle_text = gradle.read_text(encoding='utf-8')
-gradle_text, count_code = re.subn(r'(?m)^(\s*versionCode\s+)107\s*$', r'\g<1>108', gradle_text)
-gradle_text, count_name = re.subn(r'(?m)^(\s*versionName\s+)[\"\']build_1\.0\.2[\"\']\s*$', r'\g<1>"build_1.0.3"', gradle_text)
-if count_code != 1 or count_name != 1: raise SystemExit(f'Expected versionCode 107/versionName build_1.0.2 once (got {count_code}/{count_name})')
+gradle_text, count_code = re.subn(r'(?m)^(\s*versionCode\s+)106\s*$', r'\g<1>107', gradle_text)
+gradle_text, count_name = re.subn(r'(?m)^(\s*versionName\s+)[\"\']build_1\.0\.1[\"\']\s*$', r'\g<1>"build_1.0.2"', gradle_text)
+if count_code != 1 or count_name != 1: raise SystemExit(f'Expected versionCode 106/versionName build_1.0.1 once (got {count_code}/{count_name})')
 hooks.write_text(hooks_text, encoding='utf-8')
 gradle.write_text(gradle_text, encoding='utf-8')
 
@@ -173,15 +173,6 @@ p.write_text(t,encoding='utf-8')
 from pathlib import Path
 import re, sys
 root = Path(sys.argv[1]).resolve()
-
-# Bump only the test branch's app build.
-gradle = root / 'app/build.gradle'
-s = gradle.read_text(encoding='utf-8')
-s, a = re.subn(r'(?m)^(\s*versionCode\s+)107\s*$', r'\g<1>108', s)
-s, b = re.subn(r'(?m)^(\s*versionName\s+)["\']build_1\.0\.2["\']\s*$', r'\g<1>"build_1.0.3"', s)
-if (a, b) != (1, 1):
-    raise SystemExit(f'Expected FiveM build_1.0.2/versionCode 107 once; found {(a,b)}')
-gradle.write_text(s, encoding='utf-8')
 
 main = root / 'app/src/main/java/com/lurion/launcher/activity/MainActivity.java'
 s = main.read_text(encoding='utf-8')
