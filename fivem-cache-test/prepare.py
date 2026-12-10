@@ -94,8 +94,8 @@ if re.search(r'sprintf\(path, \"%sSAMP/', hooks_text): raise SystemExit('Obsolet
 # Bump only the test app version; package id and signing configuration remain unchanged.
 gradle = root/'app/build.gradle'
 gradle_text = gradle.read_text(encoding='utf-8')
-gradle_text, count_code = re.subn(r'(?m)^(\s*versionCode\s+)106\s*$', r'\g<1>107', gradle_text)
-gradle_text, count_name = re.subn(r'(?m)^(\s*versionName\s+)[\"\']build_1\.0\.1[\"\']\s*$', r'\g<1>"build_1.0.2"', gradle_text)
+gradle_text, count_code = re.subn(r'(?m)^(\s*versionCode\s+)106\s*$', r'\g<1>108', gradle_text)
+gradle_text, count_name = re.subn(r'(?m)^(\s*versionName\s+)[\"\']build_1\.0\.1[\"\']\s*$', r'\g<1>"build_1.0.3"', gradle_text)
 if count_code != 1 or count_name != 1: raise SystemExit(f'Expected versionCode 106/versionName build_1.0.1 once (got {count_code}/{count_name})')
 hooks.write_text(hooks_text, encoding='utf-8')
 gradle.write_text(gradle_text, encoding='utf-8')
@@ -281,3 +281,46 @@ if s.count(insert) != 1:
     raise SystemExit('MainActivity method insertion point changed')
 s = s.replace(insert, methods + '\n' + insert, 1)
 main.write_text(s, encoding='utf-8')
+
+#!/usr/bin/env python3
+from pathlib import Path
+import sys
+root = Path(sys.argv[1]).resolve()
+war = root / 'app/src/main/java/com/wardrumstudios/utils/WarMedia.java'
+s = war.read_text(encoding='utf-8')
+needle = '        this.baseDirectory = GetGameBaseDirectory();'
+if s.count(needle) != 1:
+    raise SystemExit('WarMedia baseDirectory anchor changed')
+s = s.replace(needle, needle + '\n        installEnglishTextTable();', 1)
+method = r'''
+    private void installEnglishTextTable() {
+        if (baseDirectory == null || baseDirectory.isEmpty()) return;
+        File directory = new File(baseDirectory, "TEXT");
+        File target = new File(directory, "AMERICAN.GXT");
+        if (target.isFile() && target.length() == 1339424L) return;
+        if (!directory.isDirectory() && !directory.mkdirs()) {
+            android.util.Log.e("FiveMStartup", "Cannot create TEXT directory: " + directory);
+            return;
+        }
+        File temporary = new File(directory, "AMERICAN.GXT.tmp");
+        try (InputStream input = getAssets().open("Text/american.gxt");
+             FileOutputStream output = new FileOutputStream(temporary, false)) {
+            byte[] buffer = new byte[64 * 1024];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            output.flush();
+            if (temporary.length() != 1339424L) throw new IOException("English text asset size mismatch");
+            if (target.exists() && !target.delete()) throw new IOException("Cannot replace old text table");
+            if (!temporary.renameTo(target)) throw new IOException("Cannot publish English text table");
+            android.util.Log.i("FiveMStartup", "Installed TEXT/AMERICAN.GXT (" + target.length() + " bytes)");
+        } catch (Exception e) {
+            if (temporary.exists()) temporary.delete();
+            android.util.Log.e("FiveMStartup", "Unable to install TEXT/AMERICAN.GXT", e);
+        }
+    }
+'''
+anchor = '    /**\n     * Instala os assets nativos usados pelo radar:'
+if s.count(anchor) != 1:
+    raise SystemExit('WarMedia insertion anchor changed')
+s = s.replace(anchor, method + '\n' + anchor, 1)
+war.write_text(s, encoding='utf-8')
