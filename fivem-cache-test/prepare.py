@@ -65,6 +65,41 @@ p=root/'app/src/main/cpp/samp/main.cpp'; s=p.read_text(); s=s.replace('"132.243.
 # Remove external Crashlytics telemetry calls (header is an inert local declaration only).
 s=re.sub(r'firebase::crashlytics::(?:SetUserId|Initialize|SetCustomKey|Log)\s*\([^;]*\);','',s,flags=re.S); p.write_text(s)
 p=root/'app/src/main/cpp/samp/settings.cpp'; s=p.read_text().replace('132.243.253.240','179.198.105.167').replace('2467','7101'); p.write_text(s)
+# Keep native DATA overrides aligned with the lowercase DATA files actually shipped in the cache.
+hooks = root/'app/src/main/cpp/samp/game/hooks.cpp'
+hooks_text = hooks.read_text(encoding='utf-8')
+# Drop legacy redirects for absent SAMP-only/optional cache files; leave the hook's
+# original g_pszStorage+r1 path as the fallback instead of targeting nonexistent files.
+for target in ('SAMP/main.scm', 'SAMP/script.img', 'data/fonts.dat', 'data/pedstats.dat', 'data/popcycle.dat'):
+    pattern = re.compile(r'(?m)^\s*if\s*\([^\n]*\)\s*\{\n\s*sprintf\(path, "\%s' + re.escape(target) + r'", g_pszStorage\);\n(?:\s*FLog\([^\n]*\);\n)?\s*\}')
+    hooks_text, removed = pattern.subn('', hooks_text)
+    if removed != 1: raise SystemExit(f'Expected one obsolete redirect for {target}, got {removed}')
+# Keep the existing timecycle redirect, but match the cache's case/path exactly.
+if hooks_text.count('sprintf(path, "%sdata/timecyc.dat", g_pszStorage);') != 1:
+    raise SystemExit('Expected one timecycle redirect')
+hooks_text = hooks_text.replace('sprintf(path, "%sdata/timecyc.dat", g_pszStorage);', 'sprintf(path, "%sDATA/timecyc.dat", g_pszStorage);')
+redirects = {
+    'sprintf(path, "%sSAMP/peds.ide", g_pszStorage);': 'sprintf(path, "%sDATA/peds.ide", g_pszStorage);',
+    'sprintf(path, "%sSAMP/vehicles.ide", g_pszStorage);': 'sprintf(path, "%sDATA/vehicles.ide", g_pszStorage);',
+    'sprintf(path, "%sSAMP/gta.dat", g_pszStorage);': 'sprintf(path, "%sDATA/gta.dat", g_pszStorage);',
+    'sprintf(path, "%sSAMP/handling.cfg", g_pszStorage);': 'sprintf(path, "%sDATA/handling.cfg", g_pszStorage);',
+    'sprintf(path, "%sSAMP/weapon.dat", g_pszStorage);': 'sprintf(path, "%sDATA/weapon.dat", g_pszStorage);',
+}
+for old, new in redirects.items():
+    if hooks_text.count(old) != 1: raise SystemExit(f'Expected one native redirect: {old}')
+    hooks_text = hooks_text.replace(old, new)
+for rel in ('DATA/gta.dat', 'DATA/peds.ide', 'DATA/vehicles.ide', 'DATA/handling.cfg', 'DATA/weapon.dat'):
+    if f'\"%s{rel}\"' not in hooks_text: raise SystemExit(f'Cache redirect not applied: {rel}')
+if re.search(r'sprintf\(path, \"%sSAMP/', hooks_text): raise SystemExit('Obsolete absent SAMP redirect remains')
+# Bump only the test app version; package id and signing configuration remain unchanged.
+gradle = root/'app/build.gradle'
+gradle_text = gradle.read_text(encoding='utf-8')
+gradle_text, count_code = re.subn(r'(?m)^(\s*versionCode\s+)106\s*$', r'\g<1>107', gradle_text)
+gradle_text, count_name = re.subn(r'(?m)^(\s*versionName\s+)[\"\']build_1\.0\.1[\"\']\s*$', r'\g<1>"build_1.0.2"', gradle_text)
+if count_code != 1 or count_name != 1: raise SystemExit(f'Expected versionCode 106/versionName build_1.0.1 once (got {count_code}/{count_name})')
+hooks.write_text(hooks_text, encoding='utf-8')
+gradle.write_text(gradle_text, encoding='utf-8')
+
 # Hard-coded native external-storage paths follow this independently installable app id.
 for rel in ['app/src/main/cpp/samp/main.h','app/src/main/cpp/samp/game/hooks.cpp']:
  p=root/rel; p.write_text(p.read_text().replace('com.nexion.online','com.kaizinbz.fivemcachetest'))
