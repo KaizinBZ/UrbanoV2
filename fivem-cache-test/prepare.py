@@ -94,9 +94,9 @@ if re.search(r'sprintf\(path, \"%sSAMP/', hooks_text): raise SystemExit('Obsolet
 # Bump only the test app version; package id and signing configuration remain unchanged.
 gradle = root/'app/build.gradle'
 gradle_text = gradle.read_text(encoding='utf-8')
-gradle_text, count_code = re.subn(r'(?m)^(\s*versionCode\s+)106\s*$', r'\g<1>107', gradle_text)
-gradle_text, count_name = re.subn(r'(?m)^(\s*versionName\s+)[\"\']build_1\.0\.1[\"\']\s*$', r'\g<1>"build_1.0.2"', gradle_text)
-if count_code != 1 or count_name != 1: raise SystemExit(f'Expected versionCode 106/versionName build_1.0.1 once (got {count_code}/{count_name})')
+gradle_text, count_code = re.subn(r'(?m)^(\s*versionCode\s+)107\s*$', r'\g<1>108', gradle_text)
+gradle_text, count_name = re.subn(r'(?m)^(\s*versionName\s+)[\"\']build_1\.0\.2[\"\']\s*$', r'\g<1>"build_1.0.3"', gradle_text)
+if count_code != 1 or count_name != 1: raise SystemExit(f'Expected versionCode 107/versionName build_1.0.2 once (got {count_code}/{count_name})')
 hooks.write_text(hooks_text, encoding='utf-8')
 gradle.write_text(gradle_text, encoding='utf-8')
 
@@ -167,3 +167,126 @@ t=t[:a]+"""    private boolean IsGameInstalled() {
     }
 """+t[b:]
 p.write_text(t,encoding='utf-8')
+
+#!/usr/bin/env python3
+"""Patch isolated FiveM source to export a safe startup diagnostic via Android Sharesheet."""
+from pathlib import Path
+import re, sys
+root = Path(sys.argv[1]).resolve()
+
+# Bump only the test branch's app build.
+gradle = root / 'app/build.gradle'
+s = gradle.read_text(encoding='utf-8')
+s, a = re.subn(r'(?m)^(\s*versionCode\s+)107\s*$', r'\g<1>108', s)
+s, b = re.subn(r'(?m)^(\s*versionName\s+)["\']build_1\.0\.2["\']\s*$', r'\g<1>"build_1.0.3"', s)
+if (a, b) != (1, 1):
+    raise SystemExit(f'Expected FiveM build_1.0.2/versionCode 107 once; found {(a,b)}')
+gradle.write_text(s, encoding='utf-8')
+
+main = root / 'app/src/main/java/com/lurion/launcher/activity/MainActivity.java'
+s = main.read_text(encoding='utf-8')
+imports = [
+    ('import android.content.ClipData;\n', 'import android.content.Intent;\n'),
+    ('import android.content.res.ColorStateList;\n', 'import android.content.ClipData;\n'),
+    ('import androidx.constraintlayout.widget.ConstraintLayout;\n', 'import androidx.appcompat.app.AppCompatActivity;\n'),
+    ('import java.io.RandomAccessFile;\n', 'import java.io.InputStream;\n'),
+]
+for line, anchor in imports:
+    if line not in s:
+        if anchor not in s:
+            raise SystemExit(f'Missing import anchor: {anchor.strip()}')
+        s = s.replace(anchor, anchor + line, 1)
+
+anchor = '        setContentView(R.layout.activity_main);'
+if s.count(anchor) != 1:
+    raise SystemExit('MainActivity content view insertion point changed')
+s = s.replace(anchor, anchor + '\n        addDiagnosticsButton();', 1)
+
+methods = r'''
+    private int diagnosticsDp(float value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private void addDiagnosticsButton() {
+        ConstraintLayout root = findViewById(R.id.main_activity_root);
+        if (root == null) return;
+        AppCompatButton button = new AppCompatButton(this);
+        button.setId(View.generateViewId());
+        button.setText("ENVIAR LOGS");
+        button.setTextColor(android.graphics.Color.WHITE);
+        button.setTextSize(11.0f);
+        button.setAllCaps(false);
+        button.setBackgroundTintList(ColorStateList.valueOf(0xD9212121));
+        button.setElevation(diagnosticsDp(4));
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(
+                diagnosticsDp(132), diagnosticsDp(42));
+        params.topToTop = ConstraintLayout.LayoutParams.PARENT_ID;
+        params.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID;
+        params.setMargins(0, diagnosticsDp(14), diagnosticsDp(16), 0);
+        root.addView(button, params);
+        button.setOnClickListener(v -> shareDiagnosticLog());
+    }
+
+    private void shareDiagnosticLog() {
+        File report = new File(getCacheDir(), "fivem-diagnostico.txt");
+        File nativeLog = new File(Api.GAME_CACHE_PATH, "samp_log.txt");
+        StringBuilder header = new StringBuilder();
+        header.append("Diagnóstico FiveM Cache Test\n")
+                .append("Android: ").append(Build.VERSION.RELEASE)
+                .append(" (API ").append(Build.VERSION.SDK_INT).append(")\n")
+                .append("Dispositivo: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append("\n");
+        try {
+            header.append("Versão do app: ")
+                    .append(getPackageManager().getPackageInfo(getPackageName(), 0).versionName)
+                    .append("\n");
+        } catch (Exception ignored) { header.append("Versão do app: desconhecida\n"); }
+        header.append("\n--- Verificação dos arquivos principais do cache ---\n");
+        String[] paths = { "DATA/gta.dat", "DATA/peds.ide", "DATA/vehicles.ide",
+                "DATA/handling.cfg", "DATA/weapon.dat", "DATA/timecyc.dat",
+                "texdb/imglistv2.dat", "texdb/BASE_01.img" };
+        for (String path : paths) {
+            File file = new File(Api.GAME_CACHE_PATH, path);
+            header.append(path).append(": ")
+                    .append(file.isFile() ? "OK, " + file.length() + " bytes" : "AUSENTE")
+                    .append('\n');
+        }
+        header.append("\n--- Log nativo (samp_log.txt; últimas 2 MB) ---\n");
+        try (FileOutputStream output = new FileOutputStream(report, false)) {
+            output.write(header.toString().getBytes(StandardCharsets.UTF_8));
+            if (nativeLog.isFile() && nativeLog.canRead()) {
+                try (RandomAccessFile input = new RandomAccessFile(nativeLog, "r")) {
+                    long length = input.length();
+                    long start = Math.max(0L, length - 2L * 1024L * 1024L);
+                    if (start > 0) output.write("[Início do arquivo omitido]\n".getBytes(StandardCharsets.UTF_8));
+                    input.seek(start);
+                    byte[] buffer = new byte[8192];
+                    int count;
+                    while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                }
+            } else {
+                output.write("O log nativo não foi criado ou não está acessível.\n"
+                        .getBytes(StandardCharsets.UTF_8));
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "Não consegui preparar os logs: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            return;
+        }
+        try {
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".provider", report);
+            Intent share = new Intent(Intent.ACTION_SEND);
+            share.setType("text/plain");
+            share.putExtra(Intent.EXTRA_SUBJECT, "Log de diagnóstico FiveM");
+            share.putExtra(Intent.EXTRA_STREAM, uri);
+            share.setClipData(ClipData.newUri(getContentResolver(), "diagnostico", uri));
+            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(share, "Enviar logs"));
+        } catch (Exception e) {
+            Toast.makeText(this, "Não consegui abrir o envio dos logs: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+'''
+insert = '    private boolean IsGameInstalled() {'
+if s.count(insert) != 1:
+    raise SystemExit('MainActivity method insertion point changed')
+s = s.replace(insert, methods + '\n' + insert, 1)
+main.write_text(s, encoding='utf-8')
