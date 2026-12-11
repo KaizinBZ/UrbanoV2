@@ -93,17 +93,24 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import xml.etree.ElementTree as ET
+          import re
           p=Path('project/app/src/main/AndroidManifest.xml')
-          tree=ET.parse(p)
-          app=tree.getroot().find('application')
-          if app is None:
-              raise SystemExit('Manifest application element missing')
-          key='{http://schemas.android.com/tools}replace'
-          values=set(filter(None, app.get(key, '').split(',')))
-          values.update(('android:icon','android:allowBackup'))
-          app.set(key, ','.join(sorted(values)))
-          tree.write(p, encoding='utf-8', xml_declaration=True)
+          text=p.read_text()
+          old='tools:replace="android:icon"'
+          merged='tools:replace="android:allowBackup,android:icon"'
+          if old in text:
+              text=text.replace(old, merged, 1)
+          elif merged not in text and 'tools:replace="android:icon,android:allowBackup"' not in text:
+              match=re.search(r'<application\b[^>]*>', text)
+              if not match:
+                  raise SystemExit('Manifest application start tag not found')
+              tag=match.group(0)
+              if 'tools:replace=' in tag:
+                  tag=re.sub(r'tools:replace="[^"]*"', merged, tag, count=1)
+              else:
+                  tag=tag[:-1]+' '+merged+'>'
+              text=text[:match.start()]+tag+text[match.end():]
+          p.write_text(text)
           PY
       - name: Fix Linux case-sensitive CMake include path
         run: |
