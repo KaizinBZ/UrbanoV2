@@ -93,15 +93,17 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import xml.etree.ElementTree as ET
           p=Path('project/app/src/main/AndroidManifest.xml')
-          text=p.read_text()
-          old='tools:replace="android:icon"'
-          new='tools:replace="android:icon,android:allowBackup"'
-          if old in text:
-              text=text.replace(old,new,1)
-          elif new not in text:
-              raise SystemExit('Expected manifest tools:replace attribute not found')
-          p.write_text(text)
+          tree=ET.parse(p)
+          app=tree.getroot().find('application')
+          if app is None:
+              raise SystemExit('Manifest application element missing')
+          key='{http://schemas.android.com/tools}replace'
+          values=set(filter(None, app.get(key, '').split(',')))
+          values.update(('android:icon','android:allowBackup'))
+          app.set(key, ','.join(sorted(values)))
+          tree.write(p, encoding='utf-8', xml_declaration=True)
           PY
       - name: Fix Linux case-sensitive CMake include path
         run: |
