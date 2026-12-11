@@ -55,14 +55,6 @@ if 'public void UpdateHunger(int hunger)' not in s:
     if anchor not in s: raise SystemExit('Missing UpdateAmmo anchor in HUD')
     s=s.replace(anchor, method+anchor,1)
 p.write_text(s,encoding='utf-8')
-# Invert only the control's side; preserve its dimensions and 2dp gap.
-layout_script=root/'branding/apply_sunrise_next.py'
-s=layout_script.read_text(encoding='utf-8')
-s=s.replace('web.set(attr(APP, "layout_constraintStart_toEndOf"), "@id/action_buttons_container")','web.set(attr(APP, "layout_constraintEnd_toStartOf"), "@id/action_buttons_container")')
-s=s.replace('web.set(attr(ANDROID, "layout_marginStart"), "2dp")','web.set(attr(ANDROID, "layout_marginEnd"), "2dp")')
-if 'layout_constraintEnd_toStartOf' not in s or 'layout_marginEnd"), "2dp"' not in s:
-    raise SystemExit('Could not invert chat toggle placement while retaining 2dp spacing')
-layout_script.write_text(s,encoding='utf-8')
 # Stop at build/artifact; no public release.
 workflow=root/'.github/workflows/android.yml'
 s=workflow.read_text(encoding='utf-8')
