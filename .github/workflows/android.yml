@@ -163,12 +163,14 @@ jobs:
           import re
           p=Path('project/app/build.gradle')
           text=p.read_text()
-          text,n1=re.subn(r"(?m)^(\s*versionCode\s+)\d+", r"\g<1>2021", text, count=1)
-          text,n2=re.subn(r"(?m)^([ \t]*versionName[ \t]+)[\"\'][^\"\']+[\"\']", r'\g<1>"2.0.21"', text, count=1)
+          text,n1=re.subn(r"(?m)^(\s*versionCode\s+)\d+", r"\g<1>2022", text, count=1)
+          text,n2=re.subn(r"(?m)^([ \t]*versionName[ \t]+)[\"\'][^\"\']+[\"\']", r'\g<1>"2.0.22"', text, count=1)
           if n1 != 1 or n2 != 1:
               raise SystemExit(f'Expected one app versionCode/versionName, got {n1}/{n2}')
           p.write_text(text)
           PY
+      - name: Apply server-fed hunger HUD and invert chat toggle side
+        run: python3 branding/apply_hunger_bridge.py project
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
@@ -269,7 +271,7 @@ jobs:
           APK=$(find project/app/build/outputs/apk -type f -name '*.apk' | head -n 1)
           test -n "$APK" && test -s "$APK"
           "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2021' versionName='2.0.21-beta'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.urbanorp.city' versionCode='2022' versionName='2.0.22-beta'"
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Verify persistent UrbanoRP signing certificate
@@ -279,13 +281,10 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SunRise-signed-2.0.21
+          name: SunRise-signed-2.0.22-hunger
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 30
-      - name: Publish public SunRise beta release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="sunrise-2.0.21-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "${{ steps.apk.outputs.path }}" --prerelease --title "SunRise 2.0.21 beta ${GITHUB_RUN_NUMBER}" --notes "SunRise 2.0.21 beta. Corrige o fluxo de spawn em servidores SA-MP sem seletor customizado: depois da classe ser aceita, aparece o botão Entrar no Jogo para enviar o RPC padrão RequestSpawn; ele fica oculto quando há diálogo de login ou seletor customizado. Mantém as mudanças anteriores da 2.0.20. Usa os quatro HTMLs enviados pelo Iago nos seus lugares: Menu de Ações nos quatro pontos, Inventário com dados reais em IDs/quantidades pela GM, Configurações no botão inferior e Tela de Morte. Opções do menu sem tela/handler real só fecham o painel; não simulam ações. Configurações ativas ligam teclado Android, voz, FPS, volume BASS, brilho da janela e mostrar/ocultar controles GTA; demais opções ficam claramente desativadas sem backend. Mapa/pause oculta HUD SunRise, dinheiro, velocímetro e botões de toque; no retorno restaura o estado. Mantém o desenho HUD de fome da APK anterior e inverte o lado/direção da seta do chat. Morte mostra motivo/ID quando disponíveis, pede médicos e aguarda 150s com bloqueio no servidor. Inventário/medic/respawn precisam da GM protótipo separada; ela não foi instalada, compilada nem testada. APK CI verifica compilação Android, pacote, versão, alinhamento e certificado permanente; runtime/aparelho e integração GM continuam por validar."
+      - name: Public release disabled for candidate build
+        if: false
+        run: echo "Artifact-only build; no public release."
