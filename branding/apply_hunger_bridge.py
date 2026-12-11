@@ -46,12 +46,8 @@ hud_java = 'app/src/main/java/com/brilliant/game/ui/hud/Hud.java'
 p = root / hud_java
 s = p.read_text(encoding='utf-8')
 # Do not seed an unverified 100% before the server sends hunger.
-s=s.replace('''        if (eatText != null) {\n            eatText.setText("100%");\n        }\n''', '''        if (eatText != null) eatText.setText("--");\n        if (hudEatPb != null) hudEatPb.setProgress(0);\n        if (hudEatText != null) hudEatText.setText("--");\n''')
-s=s.replace('''            if (eatText != null) {\n                eatText.setText("100%");\n            }\n''','')
-s=s.replace('            if (hudEatPb != null) hudEatPb.setProgress(100);\n            if (hudEatText != null) hudEatText.setText("100");\n','')
 if 'public void UpdateHunger(int hunger)' not in s:
     anchor='    public void UpdateAmmo(int weaponid, int ammo, int ammoclip) {'
-    method='''    public void UpdateHunger(int hunger) {\n        final int value = Math.max(0, Math.min(100, hunger));\n        activity.runOnUiThread(() -> {\n            if (eatText != null) eatText.setText(value + "%");\n            if (hudEatPb != null) hudEatPb.setProgress(value);\n            if (hudEatText != null) hudEatText.setText(Integer.toString(value));\n        });\n    }\n\n'''
     if anchor not in s: raise SystemExit('Missing UpdateAmmo anchor in HUD')
     s=s.replace(anchor, method+anchor,1)
 p.write_text(s,encoding='utf-8')
