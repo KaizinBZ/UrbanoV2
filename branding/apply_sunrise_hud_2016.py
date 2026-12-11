@@ -367,8 +367,9 @@ write(gradle, g)
 # Small, round speech-bubble icon, placed in its 36dp touch target under the stars.
 chat_path = app / "src/main/assets/sunrise_chat_toggle.html"
 chat = read(chat_path)
-chat = re.sub(r"button\{width:28px;height:28px;", "button{width:32px;height:32px;", chat, count=1)
+chat = re.sub(r"button\{width:\d+px;height:\d+px;", "button{width:32px;height:32px;", chat, count=1)
 chat = re.sub(r"svg\{width:17px;height:17px;", "svg{width:19px;height:19px;", chat, count=1)
+chat = re.sub(r"border-radius:[^;]+;", "border-radius:50%;", chat, count=1)
 if "border-radius:50%" not in chat or "width:32px;height:32px" not in chat:
     raise SystemExit("Circular chat control styling check failed")
 write(chat_path, chat)
