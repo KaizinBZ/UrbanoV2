@@ -21,8 +21,26 @@ method='''void CHud::SetHunger(int value) {\n    if (value < 0) value = 0;\n    
 edit(hud_cpp, anchor, method+anchor)
 netrpc = 'app/src/main/cpp/multiplayer/net/netrpc.cpp'
 edit(netrpc, '#include "../settings.h"\n', '#include "../settings.h"\n#include "../java/Hud.h"\n#include <cstring>\n')
-old='''\t\tLog::addParameter("szMsg", szMsg);\n\t\t        if (pUI) pUI->chat()->addClientMessage(Encoding::cp2utf(szMsg), UI::fixcolor(dwColor));\t}\n}\n'''
-new='''\t\tLog::addParameter("szMsg", szMsg);\n        static const char hungerPrefix[] = "#SUNRISE_HUNGER:";\n        const size_t hungerPrefixLength = sizeof(hungerPrefix) - 1;\n        if (dwStrLen >= hungerPrefixLength &&\n            memcmp(szMsg, hungerPrefix, hungerPrefixLength) == 0)\n        {\n            int hunger = 0;\n            const uint32_t valueLength = dwStrLen - hungerPrefixLength;\n            bool valid = valueLength >= 1 && valueLength <= 3;\n            for (uint32_t i = hungerPrefixLength; valid && i < dwStrLen; ++i)\n            {\n                if (szMsg[i] < '0' || szMsg[i] > '9') { valid = false; break; }\n                hunger = hunger * 10 + (szMsg[i] - '0');\n            }\n            if (hunger > 100) valid = false;\n            if (valid) CHud::SetHunger(hunger);\n            return; // Reserved GM-to-HUD packet; never expose it as chat.\n        }\n        if (pUI) pUI->chat()->addClientMessage(Encoding::cp2utf(szMsg), UI::fixcolor(dwColor));\n    }\n}\n'''
+old='\t\tLog::addParameter(\"szMsg\", szMsg);'
+new='''\t\tLog::addParameter(\"szMsg\", szMsg);
+        static const char hungerPrefix[] = \"#SUNRISE_HUNGER:\";
+        const size_t hungerPrefixLength = sizeof(hungerPrefix) - 1;
+        if (dwStrLen >= hungerPrefixLength &&
+            memcmp(szMsg, hungerPrefix, hungerPrefixLength) == 0)
+        {
+            int hunger = 0;
+            const uint32_t valueLength = dwStrLen - hungerPrefixLength;
+            bool valid = valueLength >= 1 && valueLength <= 3;
+            for (uint32_t i = hungerPrefixLength; valid && i < dwStrLen; ++i)
+            {
+                if (szMsg[i] < \'0\' || szMsg[i] > \'9\') { valid = false; break; }
+                hunger = hunger * 10 + (szMsg[i] - \'0\');
+            }
+            if (hunger > 100) valid = false;
+            if (valid) CHud::SetHunger(hunger);
+            return;
+        }'''
+
 edit(netrpc, old, new)
 hud_java = 'app/src/main/java/com/brilliant/game/ui/hud/Hud.java'
 p = root / hud_java
