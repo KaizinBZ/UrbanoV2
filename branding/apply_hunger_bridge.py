@@ -55,25 +55,3 @@ if 'public void UpdateHunger(int hunger)' not in s:
     if anchor not in s: raise SystemExit('Missing UpdateAmmo anchor in HUD')
     s=s.replace(anchor, method+anchor,1)
 p.write_text(s,encoding='utf-8')
-# Stop at build/artifact; no public release.
-workflow=root/'.github/workflows/android.yml'
-s=workflow.read_text(encoding='utf-8')
-s=s.replace('versionCode\\s+)\\d+','versionCode\\s+)2022') if False else s
-s=s.replace('\\g<1>2021', '\\g<1>2022')
-s=s.replace('"2.0.21"', '"2.0.22-hunger"')
-s=s.replace("versionCode='2021' versionName='2.0.21-beta'", "versionCode='2022' versionName='2.0.22-hunger-beta'")
-s=s.replace('name: SunRise-signed-2.0.21', 'name: SunRise-signed-2.0.22-hunger')
-s=s.replace('retention-days: 30', 'retention-days: 30')
-# Remove the publication command safely while preserving the step as a no-op.
-marker='      - name: Publish public SunRise beta release\n'
-if marker in s:
-    start=s.index(marker)
-    # step extends to end of workflow; replace with explicit disabled publishing step
-    s=s[:start]+'''      - name: Public release disabled for this user-requested candidate\n        if: false\n        run: echo "Artifact-only build; no public release."\n'''
-# Add the explicit application script after the last branding/source mutation and before SDK build.
-anchor='      - name: Set up Java 17\n'
-step='      - name: Apply server-fed hunger HUD and invert chat toggle side\n        run: python3 branding/apply_hunger_bridge.py project\n'
-if step not in s:
-    if anchor not in s: raise SystemExit('Missing workflow build anchor')
-    s=s.replace(anchor,step+anchor,1)
-workflow.write_text(s,encoding='utf-8')
