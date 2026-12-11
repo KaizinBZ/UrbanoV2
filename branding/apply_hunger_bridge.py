@@ -45,9 +45,33 @@ edit(netrpc, old, new)
 hud_java = 'app/src/main/java/com/brilliant/game/ui/hud/Hud.java'
 p = root / hud_java
 s = p.read_text(encoding='utf-8')
-# Do not seed an unverified 100% before the server sends hunger.
+# Deliver the validated server value to the combined Sunrise HUD, which owns the hunger ring.
 if 'public void UpdateHunger(int hunger)' not in s:
     anchor='    public void UpdateAmmo(int weaponid, int ammo, int ammoclip) {'
+    java_method='''    public void UpdateHunger(int hunger) {
+        final int value = Math.max(0, Math.min(100, hunger));
+        activity.runOnUiThread(() -> {
+            if (sunriseHudStatus != null) sunriseHudStatus.setHunger(value);
+        });
+    }
+
+'''
     if anchor not in s: raise SystemExit('Missing UpdateAmmo anchor in HUD')
-    s=s.replace(anchor, method+anchor,1)
+    s=s.replace(anchor, java_method+anchor,1)
 p.write_text(s,encoding='utf-8')
+status = root / 'app/src/main/java/com/brilliant/game/ui/hud/SunriseHudStatusView.java'
+text = status.read_text(encoding='utf-8')
+if 'public void setHunger(int hunger)' not in text:
+    anchor = '    private int clamp(int value) { return Math.max(0, Math.min(100, value)); }'
+    method = '''    public void setHunger(int hunger) {
+        int nextHunger = clamp(hunger);
+        if (values[2] == nextHunger) return;
+        values[2] = nextHunger;
+        updateDescription();
+        invalidate();
+    }
+
+'''
+    if anchor not in text: raise SystemExit('Missing SunriseHudStatusView clamp anchor')
+    status.write_text(text.replace(anchor, method + anchor, 1), encoding='utf-8')
+
