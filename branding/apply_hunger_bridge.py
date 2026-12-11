@@ -75,3 +75,4 @@ if 'public void setHunger(int hunger)' not in text:
     if anchor not in text: raise SystemExit('Missing SunriseHudStatusView clamp anchor')
     status.write_text(text.replace(anchor, method + anchor, 1), encoding='utf-8')
 
+
